@@ -50,6 +50,8 @@ export function CarCard({
           <img
             src={imageUrl}
             alt={imageAlt}
+            width={800}
+            height={600}
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
             loading="lazy"
             decoding="async"

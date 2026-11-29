@@ -1,14 +1,8 @@
 import { cn } from "cn"
 import { Badge } from "~/components/ui/badge"
+import type { OrderStatus } from "~/types"
 
-export type OrderStatus =
-  | "pending"
-  | "awaiting_payment"
-  | "payment_received"
-  | "processing"
-  | "ready"
-  | "delivered"
-  | "cancelled"
+export type { OrderStatus }
 
 export type GenericStatus = "active" | "inactive" | "draft" | "archived"
 
