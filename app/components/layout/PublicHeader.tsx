@@ -1,7 +1,6 @@
 import * as React from "react"
 import { Link, useLocation } from "react-router"
-import { motion, AnimatePresence } from "motion/react"
-import { Menu, X, ChevronDown } from "lucide-react"
+import { Menu, ChevronDown } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "~/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "~/components/ui/sheet"
@@ -83,12 +82,6 @@ function NavLink({ item }: { item: NavItem }) {
 export function PublicHeader() {
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [scrolled, setScrolled] = React.useState(false)
-  const { pathname } = useLocation()
-
-  // Fechar menu ao mudar de rota
-  React.useEffect(() => {
-    setMobileOpen(false)
-  }, [pathname])
 
   // Sombra ao fazer scroll
   React.useEffect(() => {
@@ -117,16 +110,27 @@ export function PublicHeader() {
 
           {/* Acções */}
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
-              <Link to="/entrar">Entrar</Link>
+            <Button
+              variant="ghost"
+              size="sm"
+              nativeButton={false}
+              render={<Link to="/entrar" />}
+              className="hidden min-h-11 sm:inline-flex"
+            >
+              Entrar
             </Button>
-            <Button size="sm" asChild>
-              <Link to="/registar">Criar conta</Link>
+            <Button
+              size="sm"
+              nativeButton={false}
+              render={<Link to="/registar" />}
+              className="min-h-11"
+            >
+              Criar conta
             </Button>
 
             {/* Botão menu mobile */}
             <button
-              className="flex size-10 items-center justify-center rounded-lg text-foreground hover:bg-muted lg:hidden"
+              className="flex size-11 items-center justify-center rounded-lg text-foreground hover:bg-muted lg:hidden"
               aria-label="Abrir menu"
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
@@ -144,9 +148,8 @@ export function PublicHeader() {
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-80 p-0">
           <SheetHeader className="border-b border-border px-6 py-4">
-            <SheetTitle asChild>
-              <Logo size="md" />
-            </SheetTitle>
+            <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
+            <Logo size="md" />
           </SheetHeader>
           <nav className="flex flex-col gap-1 p-4" aria-label="Navegação mobile">
             {NAV_ITEMS.flatMap((item) =>
@@ -162,7 +165,8 @@ export function PublicHeader() {
                       <Link
                         key={child.href}
                         to={child.href}
-                        className="rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-primary"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-primary"
                       >
                         {child.label}
                       </Link>
@@ -172,19 +176,29 @@ export function PublicHeader() {
                     <Link
                       key={item.href}
                       to={item.href}
-                      className="rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-primary"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-primary"
                     >
                       {item.label}
                     </Link>,
                   ]
             )}
           </nav>
-          <div className="border-t border-border p-4 space-y-2">
-            <Button variant="outline" className="w-full" asChild>
-              <Link to="/entrar">Entrar</Link>
+          <div className="space-y-2 border-t border-border p-4">
+            <Button
+              variant="outline"
+              className="min-h-11 w-full"
+              nativeButton={false}
+              render={<Link to="/entrar" onClick={() => setMobileOpen(false)} />}
+            >
+              Entrar
             </Button>
-            <Button className="w-full" asChild>
-              <Link to="/registar">Criar conta</Link>
+            <Button
+              className="min-h-11 w-full"
+              nativeButton={false}
+              render={<Link to="/registar" onClick={() => setMobileOpen(false)} />}
+            >
+              Criar conta
             </Button>
           </div>
         </SheetContent>

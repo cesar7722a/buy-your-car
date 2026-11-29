@@ -75,8 +75,8 @@ export function CarCard({
 
         <div className="mt-auto flex items-center justify-between gap-2">
           <PriceTag amount={basePrice} prefix="desde" size="sm" />
-          <Button asChild size="sm">
-            <Link to={`/carros/${slug}`}>Ver mais</Link>
+          <Button size="sm" nativeButton={false} render={<Link to={`/carros/${slug}`} />}>
+            Ver mais
           </Button>
         </div>
       </div>

@@ -15,6 +15,7 @@ export default [
   route("/faq", "routes/public/faq.tsx"),
   route("/termos", "routes/public/terms.tsx"),
   route("/privacidade", "routes/public/privacy.tsx"),
+  route("/estilos", "routes/public/styles.tsx"),
 
   // ── Autenticação ──────────────────────────────────────────────────────────
   route("/entrar", "routes/auth/login.tsx"),

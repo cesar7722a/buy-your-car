@@ -36,6 +36,20 @@
 - Rota `/` mapeia para `routes/public/home.tsx` (index).
 - Ficheiro `routes/home.tsx` gerado pelo template mantido (não apagado; pode ser removido depois).
 
+## Parte 2 (Identidade visual e sistema de design)
+
+### Cores em OKLCH
+- As cores definidas em hex (`#002C5F`, `#00AAD2`, `#FFFFFF`, `#F4F6F9`, `#E3E8EF`, `#0B1B2B`, `#5B6B7C`, `#16A34A`, `#F59E0B`, `#DC2626`, `#2563EB`) foram convertidas para `oklch` em `app/app.css`, mantendo o modo claro exclusivo.
+
+### Base UI sem `asChild`
+- Confirmado nos ficheiros em `app/components/ui/`: `Button` e `SidebarMenuButton` usam a propriedade `render` (com `nativeButton={false}` quando o elemento renderizado é `<Link>`), em vez de `asChild`.
+
+### Layout Cliente e Admin
+- Criado `DashboardLayout` (`app/components/layout/DashboardLayout.tsx`) reutilizável para ambas as áreas (`/conta` e `/admin`) usando `Sidebar` do shadcn Base UI (colapsável em `Sheet` no telemóvel).
+
+### Rota temporária `/estilos`
+- Registada em `app/routes.ts` e implementada em `app/routes/public/styles.tsx` com SVG inline provisório para os cartões de veículo; a remover na Parte 9.
+
 ## Pendente
 - Rota `/conta/pedidos/:id/pagamento` partilha prefixo com `/conta/pedidos/:id` — estrutura de layouts aninhados a definir nas partes seguintes.
 - Protecção de rotas (autenticação, papel admin) a implementar quando houver camada de sessão.
