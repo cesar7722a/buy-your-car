@@ -1,17 +1,67 @@
-
+import { Link } from "react-router"
+import type { Route } from "./+types/favourites"
+import { AccountLayout } from "~/components/layout/AccountLayout"
+import { CarCard } from "~/components/cars/CarCard"
+import { EmptyState } from "~/components/shared/EmptyState"
+import { PageHeader } from "~/components/shared/PageHeader"
+import { Button } from "~/components/ui/button"
+import { listFavoriteCars } from "~/services/favorites.server"
+import { getImageAssets } from "~/services/images.server"
+import { requireUser } from "~/services/session.server"
 
 export function meta() {
   return [
-    { title: "Os Meus Favoritos | Hyundai Angola" },
-    { name: "description", content: "Os Meus Favoritos — Hyundai Angola" },
+    { title: "Favoritos | Hyundai Angola" },
+    { name: "description", content: "Veículos guardados na sua conta." },
   ]
 }
 
-export default function Page() {
+export async function loader({ request }: Route.LoaderArgs) {
+  const user = await requireUser(request)
+  const cars = await listFavoriteCars(user.id)
+  const images = await getImageAssets(cars.map((car) => car.cardImageId))
+  return { user, cars, images }
+}
+
+export default function FavouritesPage({ loaderData }: Route.ComponentProps) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
-      <h1 className="text-3xl font-bold font-heading">Os Meus Favoritos</h1>
-      <p className="text-muted-foreground">Página em construção.</p>
-    </main>
+    <AccountLayout user={loaderData.user}>
+      <PageHeader
+        title="Favoritos"
+        description="Veículos que guardou para consultar mais tarde."
+      />
+
+      {loaderData.cars.length === 0 ? (
+        <EmptyState
+          title="Sem favoritos"
+          description="Explore o catálogo e guarde os modelos de que mais gosta."
+        >
+          <Button nativeButton={false} render={<Link to="/carros" />}>
+            Ver catálogo
+          </Button>
+        </EmptyState>
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          {loaderData.cars.map((car) => {
+            const image = loaderData.images[car.cardImageId]
+            const basePrice = Math.min(
+              ...car.versions.map((version) => version.priceAoa)
+            )
+
+            return (
+              <CarCard
+                key={car.id}
+                slug={car.slug}
+                name={car.name}
+                category={car.category}
+                basePrice={basePrice}
+                imageUrl={image?.url}
+                imageAlt={image?.alt}
+              />
+            )
+          })}
+        </div>
+      )}
+    </AccountLayout>
   )
 }

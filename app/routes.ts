@@ -23,6 +23,7 @@ export default [
   route("/recuperar-palavra-passe", "routes/auth/forgot-password.tsx"),
   route("/redefinir-palavra-passe", "routes/auth/reset-password.tsx"),
   route("/verificar-email", "routes/auth/verify-email.tsx"),
+  route("/sair", "routes/auth/logout.tsx"),
 
   // ── Compra (exige login) ──────────────────────────────────────────────────
   route("/checkout/:slug", "routes/checkout/checkout.tsx"),

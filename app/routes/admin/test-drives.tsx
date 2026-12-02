@@ -1,17 +1,75 @@
+import type { Route } from "./+types/test-drives"
+import { AdminLayout } from "~/components/layout/AdminLayout"
+import { PageHeader } from "~/components/shared/PageHeader"
+import { Badge } from "~/components/ui/badge"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "~/components/ui/table"
+import { formatDate } from "~/lib/format"
+import { requireRole } from "~/services/session.server"
+import { listTestDrives } from "~/services/test-drives.server"
 
+const STATUS_LABELS = {
+  pending: "Pendente",
+  confirmed: "Confirmado",
+  completed: "Concluído",
+  cancelled: "Cancelado",
+} as const
 
 export function meta() {
   return [
-    { title: "Gestão de Test Drives | Hyundai Angola" },
-    { name: "description", content: "Gestão de Test Drives — Hyundai Angola" },
+    { title: "Test Drives | Administração Hyundai Angola" },
+    { name: "description", content: "Gestão de pedidos de test drive." },
   ]
 }
 
-export default function Page() {
+export async function loader({ request }: Route.LoaderArgs) {
+  const user = await requireRole(request, ["admin"])
+  const testDrives = await listTestDrives()
+  return { user, testDrives }
+}
+
+export default function AdminTestDrivesPage({ loaderData }: Route.ComponentProps) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
-      <h1 className="text-3xl font-bold font-heading">Gestão de Test Drives</h1>
-      <p className="text-muted-foreground">Página em construção.</p>
-    </main>
+    <AdminLayout user={loaderData.user}>
+      <PageHeader
+        title="Test drives"
+        description="Marcações recebidas e respectivo estado."
+      />
+
+      <div className="rounded-xl border border-border bg-card p-4">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Cliente</TableHead>
+              <TableHead>Veículo</TableHead>
+              <TableHead>Concessionário</TableHead>
+              <TableHead>Data</TableHead>
+              <TableHead>Período</TableHead>
+              <TableHead>Estado</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loaderData.testDrives.map((request) => (
+              <TableRow key={request.id}>
+                <TableCell className="font-medium">{request.customerName}</TableCell>
+                <TableCell>Hyundai {request.carName}</TableCell>
+                <TableCell>{request.dealershipName}</TableCell>
+                <TableCell>{formatDate(request.preferredDate)}</TableCell>
+                <TableCell>{request.preferredSlot}</TableCell>
+                <TableCell>
+                  <Badge variant="outline">{STATUS_LABELS[request.status]}</Badge>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </AdminLayout>
   )
 }

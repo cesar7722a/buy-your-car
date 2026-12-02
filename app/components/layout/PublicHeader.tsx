@@ -1,10 +1,12 @@
 import * as React from "react"
-import { Link, useLocation } from "react-router"
-import { Menu, ChevronDown } from "lucide-react"
+import { Form, Link, useLocation, useRouteLoaderData } from "react-router"
+import { Menu, ChevronDown, LogOut } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "~/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "~/components/ui/sheet"
 import { Logo } from "~/components/shared/Logo"
+import { dashboardPathForRole } from "~/lib/auth"
+import type { loader as rootLoader } from "~/root"
 
 interface NavItem {
   label: string
@@ -117,6 +119,7 @@ function NavLink({ item }: { item: NavItem }) {
 export function PublicHeader() {
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [scrolled, setScrolled] = React.useState(false)
+  const user = useRouteLoaderData<typeof rootLoader>("root")?.user
 
   // Sombra ao fazer scroll
   React.useEffect(() => {
@@ -145,23 +148,45 @@ export function PublicHeader() {
 
           {/* Acções */}
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              nativeButton={false}
-              render={<Link to="/entrar" />}
-              className="hidden min-h-11 sm:inline-flex"
-            >
-              Entrar
-            </Button>
-            <Button
-              size="sm"
-              nativeButton={false}
-              render={<Link to="/registar" />}
-              className="min-h-11"
-            >
-              Criar conta
-            </Button>
+            {user ? (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link to={dashboardPathForRole(user.role)} />}
+                  className="hidden min-h-11 sm:inline-flex"
+                >
+                  {user.name.split(" ")[0]}
+                </Button>
+                <Form method="post" action="/sair">
+                  <Button type="submit" variant="outline" size="sm" className="min-h-11">
+                    <LogOut className="size-3.5" />
+                    <span className="hidden sm:inline">Sair</span>
+                  </Button>
+                </Form>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link to="/entrar" />}
+                  className="hidden min-h-11 sm:inline-flex"
+                >
+                  Entrar
+                </Button>
+                <Button
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link to="/registar" />}
+                  className="min-h-11"
+                >
+                  Criar conta
+                </Button>
+              </>
+            )}
 
             {/* Botão menu mobile */}
             <button
@@ -220,21 +245,50 @@ export function PublicHeader() {
             )}
           </nav>
           <div className="space-y-2 border-t border-border p-4">
-            <Button
-              variant="outline"
-              className="min-h-11 w-full"
-              nativeButton={false}
-              render={<Link to="/entrar" onClick={() => setMobileOpen(false)} />}
-            >
-              Entrar
-            </Button>
-            <Button
-              className="min-h-11 w-full"
-              nativeButton={false}
-              render={<Link to="/registar" onClick={() => setMobileOpen(false)} />}
-            >
-              Criar conta
-            </Button>
+            {user ? (
+              <>
+                <p className="px-3 text-sm text-muted-foreground">
+                  Sessão iniciada como <strong className="text-foreground">{user.name}</strong>
+                </p>
+                <Button
+                  variant="outline"
+                  className="min-h-11 w-full"
+                  nativeButton={false}
+                  render={
+                    <Link
+                      to={dashboardPathForRole(user.role)}
+                      onClick={() => setMobileOpen(false)}
+                    />
+                  }
+                >
+                  Ir para a minha área
+                </Button>
+                <Form method="post" action="/sair">
+                  <Button type="submit" variant="outline" className="min-h-11 w-full">
+                    <LogOut className="size-4" />
+                    Terminar sessão
+                  </Button>
+                </Form>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  className="min-h-11 w-full"
+                  nativeButton={false}
+                  render={<Link to="/entrar" onClick={() => setMobileOpen(false)} />}
+                >
+                  Entrar
+                </Button>
+                <Button
+                  className="min-h-11 w-full"
+                  nativeButton={false}
+                  render={<Link to="/registar" onClick={() => setMobileOpen(false)} />}
+                >
+                  Criar conta
+                </Button>
+              </>
+            )}
           </div>
         </SheetContent>
       </Sheet>

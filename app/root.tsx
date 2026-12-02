@@ -8,12 +8,17 @@ import {
 } from "react-router"
 import { MotionConfig } from "motion/react"
 import { TooltipProvider } from "~/components/ui/tooltip"
+import { getUser } from "~/services/session.server"
 import type { Route } from "./+types/root"
 import "./app.css"
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
 ]
+
+export async function loader({ request }: Route.LoaderArgs) {
+  return { user: await getUser(request) }
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (

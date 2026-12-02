@@ -57,6 +57,30 @@
 ### Rota temporária `/estilos`
 - Registada em `app/routes.ts` e implementada em `app/routes/public/styles.tsx` com placeholder provisório nos cartões de veículo (sem cores fixas) e secção de forma/espaçamento; a remover na Parte 9.
 
+## Parte 3 (Dados simulados, imagens e sessão)
+
+### Camada de dados
+- Seed centralizado em `app/data/` (`cars.ts`, `images.ts`, `users.ts`, `dealerships.ts`, `content.ts` e `demo-seed.ts`).
+- Estado mutável guardado em `globalThis.__hyundaiDemoStore` para sobreviver ao HMR; `resetDemoData()` repõe o seed.
+- Toda a leitura passa por `app/services/*.server.ts`; nenhuma rota importa `app/data/` directamente.
+- Operações de dados usam latência simulada de 150–400 ms através de `withLatency`.
+- Saídas de utilizadores omitem `demoPassword`; autenticação compara a palavra-passe simulada apenas no servidor.
+
+### Sessão e autenticação
+- Usado `createCookieSessionStorage` de `react-router`, com cookie `__hyundai_session`, `httpOnly`, `sameSite: "lax"` e segredo via `SESSION_SECRET` (default de desenvolvimento).
+- Helpers em `app/services/session.server.ts`: `getUser`, `requireUser` e `requireRole`.
+- Sem sessão, as rotas protegidas redireccionam para `/entrar?redirectTo=…`; papel incorrecto devolve 403 com “Sem permissão”.
+- Login demo em `/entrar` e logout via POST `/sair`. Contas: `cliente@exemplo.ao` e `admin@exemplo.ao`, palavra-passe `Demo@1234`.
+
+### Imagens
+- URLs de imagens permanecem apenas em `app/data/images.ts`; os loaders obtêm os activos via `app/services/images.server.ts`.
+
+### Páginas provisórias com dados
+- Público: início, catálogo, detalhe de veículo, concessionários, FAQ, contacto e test drive.
+- Área de cliente: resumo, pedidos, detalhe do pedido, test drives, favoritos e perfil.
+- Administração: resumo, veículos, stock, pedidos, test drives, mensagens, clientes, utilizadores, concessionários, conteúdo e definições.
+- Checkout e pagamento já exigem sessão; os formulários completos ficam para as partes seguintes.
+
 ## Pendente
 - Rota `/conta/pedidos/:id/pagamento` partilha prefixo com `/conta/pedidos/:id` — estrutura de layouts aninhados a definir nas partes seguintes.
-- Protecção de rotas (autenticação, papel admin) a implementar quando houver camada de sessão.
+- Formulários de registo, contacto, test drive, checkout e gestão administrativa ainda são provisórios.

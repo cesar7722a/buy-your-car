@@ -1,0 +1,316 @@
+import { SEED_CARS } from "./cars"
+import { SEED_DEALERSHIPS } from "./dealerships"
+import { SEED_BANNERS, SEED_FAQ } from "./content"
+import { SEED_USERS } from "./users"
+import { APP_CONFIG, COMPANY_BANK_DETAILS } from "~/lib/constants"
+import type {
+  ContactMessage,
+  DemoStore,
+  FavoriteItem,
+  MessageStatus,
+  Order,
+  OrderStatus,
+  OrderStatusHistoryItem,
+  StockEntry,
+  TestDriveRequest,
+  TestDriveStatus,
+  User,
+} from "~/types"
+
+const DAY_MS = 86_400_000
+
+function daysAgo(days: number): string {
+  return new Date(Date.now() - days * DAY_MS).toISOString()
+}
+
+function futureDate(days: number): string {
+  return new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10)
+}
+
+function buildStock(): StockEntry[] {
+  return SEED_CARS.flatMap((car, carIndex) =>
+    car.versions.flatMap((version, versionIndex) =>
+      car.colors.map((color, colorIndex) => ({
+        carId: car.id,
+        versionId: version.id,
+        colorId: color.id,
+        quantity: (carIndex + versionIndex + colorIndex + 1) % 8,
+      }))
+    )
+  )
+}
+
+const ORDER_STATUSES: OrderStatus[] = [
+  "delivered",
+  "ready",
+  "processing",
+  "payment_received",
+  "awaiting_payment",
+  "pending",
+  "cancelled",
+  "delivered",
+  "processing",
+  "payment_received",
+  "awaiting_payment",
+  "pending",
+  "delivered",
+  "cancelled",
+  "ready",
+]
+
+const STATUS_NOTES: Record<OrderStatus, string> = {
+  pending: "Pedido recebido e registado.",
+  awaiting_payment: "Instruções de transferência bancária enviadas ao cliente.",
+  payment_received: "Comprovativo de transferência recebido.",
+  processing: "Documentação do veículo em preparação.",
+  ready: "Veículo pronto para entrega no concessionário.",
+  delivered: "Veículo entregue ao cliente.",
+  cancelled: "Pedido cancelado.",
+}
+
+const STATUS_FLOW: Record<OrderStatus, OrderStatus[]> = {
+  pending: ["pending"],
+  awaiting_payment: ["pending", "awaiting_payment"],
+  payment_received: ["pending", "awaiting_payment", "payment_received"],
+  processing: ["pending", "awaiting_payment", "payment_received", "processing"],
+  ready: ["pending", "awaiting_payment", "payment_received", "processing", "ready"],
+  delivered: [
+    "pending",
+    "awaiting_payment",
+    "payment_received",
+    "processing",
+    "ready",
+    "delivered",
+  ],
+  cancelled: ["pending", "cancelled"],
+}
+
+function buildHistory(
+  status: OrderStatus,
+  createdAt: string,
+  customerName: string
+): OrderStatusHistoryItem[] {
+  const base = new Date(createdAt).getTime()
+  return STATUS_FLOW[status].map((step, index) => ({
+    id: `hist-${status}-${index}-${base}`,
+    status: step,
+    note: STATUS_NOTES[step],
+    actorName:
+      step === "pending" || step === "cancelled"
+        ? customerName
+        : "Equipa Hyundai Angola",
+    createdAt: new Date(base + index * 6 * 3_600_000).toISOString(),
+  }))
+}
+
+function buildOrders(): Order[] {
+  return ORDER_STATUSES.map((status, index) => {
+    const car = SEED_CARS[index % SEED_CARS.length]
+    const version = car.versions[index % car.versions.length]
+    const color = car.colors[index % car.colors.length]
+    const dealership = SEED_DEALERSHIPS[index % SEED_DEALERSHIPS.length]
+    const customer: User = SEED_USERS[1 + (index % 7)]
+    const accessories = car.accessories.slice(0, index % 3)
+    const accessoriesTotalAoa = accessories.reduce(
+      (total, accessory) => total + accessory.priceAoa,
+      0
+    )
+    const createdAt = daysAgo(44 - index * 2)
+    const updatedAt = daysAgo(43 - index * 2)
+    const reference = `HA-2026-${String(index + 1).padStart(4, "0")}`
+    const hasProof =
+      ["payment_received", "processing", "ready", "delivered"].includes(status) ||
+      (status === "cancelled" && index % 3 === 0)
+
+    return {
+      id: `order-${String(index + 1).padStart(3, "0")}`,
+      reference,
+      userId: customer.id,
+      carId: car.id,
+      carName: car.name,
+      versionId: version.id,
+      versionName: version.name,
+      colorId: color.id,
+      colorName: color.name,
+      dealershipId: dealership.id,
+      dealershipName: dealership.name,
+      accessoryIds: accessories.map((accessory) => accessory.id),
+      basePriceAoa: version.priceAoa,
+      accessoriesTotalAoa,
+      totalAoa: version.priceAoa + accessoriesTotalAoa,
+      customerName: customer.name,
+      customerEmail: customer.email,
+      customerPhone: customer.phone,
+      customerNif: customer.nif,
+      status,
+      history: buildHistory(status, createdAt, customer.name),
+      proof: hasProof
+        ? {
+            id: `proof-${index + 1}`,
+            fileName: `${reference}-comprovativo.pdf`,
+            fileUrl: "/comprovativos/exemplo.pdf",
+            bankName: "Banco Exemplo de Angola (FICTÍCIO)",
+            transferReference: `TRF-${2026000 + index}`,
+            amountAoa: version.priceAoa + accessoriesTotalAoa,
+            submittedAt: new Date(
+              new Date(createdAt).getTime() + 8 * 3_600_000
+            ).toISOString(),
+            notes:
+              status === "cancelled"
+                ? "Comprovativo com valor divergente."
+                : "Comprovativo submetido através da área de cliente.",
+            verifiedAt:
+              status === "cancelled"
+                ? undefined
+                : new Date(
+                    new Date(createdAt).getTime() + 20 * 3_600_000
+                  ).toISOString(),
+            verifiedBy: status === "cancelled" ? undefined : "Administrador Hyundai",
+            rejectionReason:
+              status === "cancelled"
+                ? "O valor transferido não corresponde ao total do pedido."
+                : undefined,
+          }
+        : undefined,
+      createdAt,
+      updatedAt,
+    }
+  })
+}
+
+const TEST_DRIVE_STATUSES: TestDriveStatus[] = [
+  "pending",
+  "confirmed",
+  "completed",
+  "cancelled",
+  "pending",
+  "confirmed",
+  "completed",
+  "pending",
+  "confirmed",
+  "cancelled",
+]
+
+function buildTestDrives(): TestDriveRequest[] {
+  return TEST_DRIVE_STATUSES.map((status, index) => {
+    const car = SEED_CARS[(index + 2) % SEED_CARS.length]
+    const dealership = SEED_DEALERSHIPS[index % SEED_DEALERSHIPS.length]
+    const user = SEED_USERS[1 + (index % 7)]
+
+    return {
+      id: `test-drive-${String(index + 1).padStart(3, "0")}`,
+      userId: user.id,
+      carId: car.id,
+      carName: car.name,
+      dealershipId: dealership.id,
+      dealershipName: dealership.name,
+      customerName: user.name,
+      customerEmail: user.email,
+      customerPhone: user.phone,
+      preferredDate: futureDate(index % 3 === 0 ? -4 + index : 2 + index * 2),
+      preferredSlot: index % 2 === 0 ? "Manhã (09h–12h)" : "Tarde (14h–17h)",
+      notes:
+        index % 3 === 0
+          ? "Prefiro ser contactado por telemóvel."
+          : index % 3 === 1
+            ? "Disponível apenas depois das 15h."
+            : undefined,
+      status,
+      createdAt: daysAgo(25 - index * 2),
+    }
+  })
+}
+
+const MESSAGE_STATUSES: MessageStatus[] = [
+  "new",
+  "in_progress",
+  "resolved",
+  "new",
+  "in_progress",
+  "resolved",
+  "new",
+  "in_progress",
+]
+
+const MESSAGE_SUBJECTS = [
+  "Informação sobre financiamento",
+  "Disponibilidade do Tucson",
+  "Pedido de test drive",
+  "Dúvida sobre garantia",
+  "Actualização de dados pessoais",
+  "Entrega em Benguela",
+  "Acessórios originais",
+  "Pós-venda e manutenção",
+]
+
+function buildMessages(): ContactMessage[] {
+  return MESSAGE_STATUSES.map((status, index) => {
+    const user = SEED_USERS[1 + (index % 7)]
+
+    return {
+      id: `message-${String(index + 1).padStart(3, "0")}`,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      subject: MESSAGE_SUBJECTS[index],
+      message:
+        "Mensagem fictícia de demonstração. Pretendo receber mais informações sobre este assunto.",
+      status,
+      createdAt: daysAgo(18 - index * 2),
+    }
+  })
+}
+
+function buildFavorites(): FavoriteItem[] {
+  return [
+    {
+      userId: "usr-demo-customer",
+      carId: "car-tucson",
+      addedAt: daysAgo(12),
+    },
+    {
+      userId: "usr-demo-customer",
+      carId: "car-creta",
+      addedAt: daysAgo(9),
+    },
+    {
+      userId: "usr-demo-customer",
+      carId: "car-kona",
+      addedAt: daysAgo(4),
+    },
+    {
+      userId: "usr-customer-2",
+      carId: "car-santa-fe",
+      addedAt: daysAgo(7),
+    },
+    {
+      userId: "usr-customer-3",
+      carId: "car-palisade",
+      addedAt: daysAgo(3),
+    },
+  ]
+}
+
+export function createDemoSeed(): DemoStore {
+  return {
+    cars: structuredClone(SEED_CARS),
+    stock: buildStock(),
+    dealerships: structuredClone(SEED_DEALERSHIPS),
+    users: structuredClone(SEED_USERS),
+    orders: buildOrders(),
+    testDrives: buildTestDrives(),
+    messages: buildMessages(),
+    favorites: buildFavorites(),
+    faq: structuredClone(SEED_FAQ),
+    banners: structuredClone(SEED_BANNERS),
+    settings: {
+      companyName: APP_CONFIG.name,
+      supportPhone: APP_CONFIG.supportPhone,
+      supportEmail: APP_CONFIG.supportEmail,
+      headquarters: APP_CONFIG.headquarters,
+      bankDetails: structuredClone(COMPANY_BANK_DETAILS),
+      paymentDeadlineHours: 48,
+      maintenanceMode: false,
+    },
+  }
+}

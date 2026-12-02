@@ -2,7 +2,8 @@
 
 > Todas as imagens actuais são provisórias (`placehold.co`) e centralizadas em `app/data/images.ts`.
 > Não usar fotografia ou símbolo oficiais da Hyundai até entrega dos activos oficiais.
-> Nenhuma URL de imagem deve ser escrita directamente nos componentes — utilizar `getImage(id)`.
+> Nenhuma URL de imagem deve ser escrita directamente nos componentes ou rotas.
+> Os loaders obtêm os activos através de `app/services/images.server.ts` (`getImageAsset` ou `getImageAssets`).
 
 ## Proporções e dimensões recomendadas
 
@@ -12,6 +13,15 @@
 | Cartão de veículo | 4:3 | `800 × 600` | `loading="lazy"` |
 | Galeria de detalhe | 3:2 | `1200 × 800` | `loading="lazy"` |
 | Miniatura / Comparador | 1:1 | `400 × 400` | `loading="lazy"` |
+
+## Aparência dos placeholders
+
+- Fundo azul da marca `#002C5F` com texto branco, excepto:
+  - galeria interior dos veículos: fundo `#0B1B2B`;
+  - banner Creta: fundo `#0B1B2B`;
+  - banner pós-venda: fundo `#00AAD2`.
+- Texto central com o nome do modelo ou campanha. Todas as imagens usam formato WebP gerado pelo `placehold.co`.
+- Imagens de cartão são 4:3; hero/banner 16:9; galeria 3:2; miniatura 1:1.
 
 ## Banners (1600 × 900 · 16:9)
 
