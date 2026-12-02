@@ -6,7 +6,7 @@ import { StatusBadge } from "~/components/shared/StatusBadge"
 import { Button } from "~/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card"
 import { formatDate, formatKz } from "~/lib/format"
-import { requireUser } from "~/services/session.server"
+import { requireCustomerArea } from "~/services/session.server"
 import { listOrders } from "~/services/orders.server"
 import { listTestDrives } from "~/services/test-drives.server"
 import { listFavoriteIds } from "~/services/favorites.server"
@@ -19,7 +19,7 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const user = await requireUser(request)
+  const user = await requireCustomerArea(request)
   const [orders, testDrives, favoriteIds] = await Promise.all([
     listOrders({ userId: user.id }),
     listTestDrives({ userId: user.id }),

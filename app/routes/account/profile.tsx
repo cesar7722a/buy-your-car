@@ -3,7 +3,7 @@ import { AccountLayout } from "~/components/layout/AccountLayout"
 import { PageHeader } from "~/components/shared/PageHeader"
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card"
 import { ROLE_LABELS } from "~/lib/auth"
-import { requireUser } from "~/services/session.server"
+import { requireCustomerArea } from "~/services/session.server"
 
 export function meta() {
   return [
@@ -13,7 +13,7 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  return { user: await requireUser(request) }
+  return { user: await requireCustomerArea(request) }
 }
 
 export default function ProfilePage({ loaderData }: Route.ComponentProps) {

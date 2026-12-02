@@ -5,7 +5,10 @@ import { cn } from "cn"
 import { Button } from "~/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "~/components/ui/sheet"
 import { Logo } from "~/components/shared/Logo"
-import { dashboardPathForRole } from "~/lib/auth"
+import {
+  dashboardLabelForRole,
+  dashboardPathForRole,
+} from "~/lib/auth"
 import type { loader as rootLoader } from "~/root"
 
 interface NavItem {
@@ -157,7 +160,7 @@ export function PublicHeader() {
                   render={<Link to={dashboardPathForRole(user.role)} />}
                   className="hidden min-h-11 sm:inline-flex"
                 >
-                  {user.name.split(" ")[0]}
+                  {dashboardLabelForRole(user.role)}
                 </Button>
                 <Form method="post" action="/sair">
                   <Button type="submit" variant="outline" size="sm" className="min-h-11">
@@ -261,7 +264,7 @@ export function PublicHeader() {
                     />
                   }
                 >
-                  Ir para a minha área
+                  {dashboardLabelForRole(user.role)}
                 </Button>
                 <Form method="post" action="/sair">
                   <Button type="submit" variant="outline" className="min-h-11 w-full">

@@ -15,7 +15,7 @@ import {
 } from "~/components/ui/table"
 import { formatDate, formatKz } from "~/lib/format"
 import { listOrders } from "~/services/orders.server"
-import { requireUser } from "~/services/session.server"
+import { requireCustomerArea } from "~/services/session.server"
 
 export function meta() {
   return [
@@ -25,7 +25,7 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const user = await requireUser(request)
+  const user = await requireCustomerArea(request)
   const orders = await listOrders({ userId: user.id })
   return { user, orders }
 }

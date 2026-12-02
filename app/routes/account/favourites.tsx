@@ -7,7 +7,7 @@ import { PageHeader } from "~/components/shared/PageHeader"
 import { Button } from "~/components/ui/button"
 import { listFavoriteCars } from "~/services/favorites.server"
 import { getImageAssets } from "~/services/images.server"
-import { requireUser } from "~/services/session.server"
+import { requireCustomerArea } from "~/services/session.server"
 
 export function meta() {
   return [
@@ -17,7 +17,7 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const user = await requireUser(request)
+  const user = await requireCustomerArea(request)
   const cars = await listFavoriteCars(user.id)
   const images = await getImageAssets(cars.map((car) => car.cardImageId))
   return { user, cars, images }

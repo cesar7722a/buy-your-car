@@ -1,5 +1,7 @@
 import { withLatency } from "./latency.server"
 import { getDemoStore } from "./store.server"
+import { releaseStockEntry, reserveStockEntry } from "./stock.server"
+import { CUSTOMER_CANCELLABLE_ORDER_STATUSES } from "~/lib/order-status"
 import type {
   CreateOrderInput,
   SubmitProofInput,
@@ -12,6 +14,18 @@ export interface OrderFilters {
   status?: OrderStatus
 }
 
+
+const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  created: ["awaiting_payment", "cancelled"],
+  awaiting_payment: ["proof_submitted", "cancelled"],
+  proof_submitted: ["payment_confirmed", "rejected", "cancelled"],
+  payment_confirmed: ["ready_for_delivery", "cancelled"],
+  ready_for_delivery: ["completed", "cancelled"],
+  rejected: ["proof_submitted", "cancelled"],
+  completed: [],
+  cancelled: [],
+}
+
 function getNextReference(storeOrders: Order[]): string {
   const year = new Date().getFullYear()
   const nextNumber =
@@ -20,7 +34,39 @@ function getNextReference(storeOrders: Order[]): string {
       return Number.isFinite(numeric) ? Math.max(highest, numeric) : highest
     }, 0) + 1
 
-  return `HA-${year}-${String(nextNumber).padStart(4, "0")}`
+  return `HA-${year}-${String(nextNumber).padStart(6, "0")}`
+}
+
+function addHistory(
+  order: Order,
+  status: OrderStatus,
+  note: string,
+  actorName: string,
+  createdAt = new Date().toISOString()
+): void {
+  const item: OrderStatusHistoryItem = {
+    id: `hist-${crypto.randomUUID()}`,
+    status,
+    note,
+    actorName,
+    createdAt,
+  }
+  order.history.push(item)
+  order.updatedAt = createdAt
+}
+
+function assertTransition(order: Order, nextStatus: OrderStatus): void {
+  if (!ALLOWED_TRANSITIONS[order.status].includes(nextStatus)) {
+    throw new Error(
+      `Não é possível alterar o pedido de "${order.status}" para "${nextStatus}".`
+    )
+  }
+}
+
+function releaseReservedStock(order: Order): void {
+  if (!order.stockReserved) return
+  releaseStockEntry(order.carId, order.versionId, order.colorId)
+  order.stockReserved = false
 }
 
 export async function listOrders(filters: OrderFilters = {}): Promise<Order[]> {
@@ -79,16 +125,6 @@ export async function createOrder(
     )
     if (!dealership) throw new Error("Concessionário não encontrado.")
 
-    const stockEntry = store.stock.find(
-      (candidate) =>
-        candidate.carId === car.id &&
-        candidate.versionId === version.id &&
-        candidate.colorId === color.id
-    )
-    if (!stockEntry || stockEntry.quantity < 1) {
-      throw new Error("Esta combinação de versão e cor não tem stock disponível.")
-    }
-
     const accessories = car.accessories.filter((accessory) =>
       input.accessoryIds.includes(accessory.id)
     )
@@ -117,22 +153,37 @@ export async function createOrder(
       customerEmail: input.customerEmail,
       customerPhone: input.customerPhone,
       customerNif: input.customerNif,
-      status: "pending",
-      history: [
-        {
-          id: `hist-${crypto.randomUUID()}`,
-          status: "pending",
-          note: "Pedido recebido e registado.",
-          actorName: input.customerName,
-          createdAt: now,
-        },
-      ],
+      customerBi: input.customerBi.toUpperCase(),
+      status: "created",
+      history: [],
+      stockReserved: false,
       createdAt: now,
       updatedAt: now,
     }
 
+    if (!reserveStockEntry(car.id, version.id, color.id)) {
+      throw new Error(
+        "Esta combinação de versão e cor deixou de ter stock disponível."
+      )
+    }
+    order.stockReserved = true
+    addHistory(
+      order,
+      "created",
+      "Pedido criado.",
+      input.customerName,
+      now
+    )
+    order.status = "awaiting_payment"
+    addHistory(
+      order,
+      "awaiting_payment",
+      "Instruções de pagamento disponibilizadas.",
+      "Sistema Hyundai Angola",
+      new Date(new Date(now).getTime() + 1).toISOString()
+    )
+
     store.orders.unshift(order)
-    stockEntry.quantity -= 1
     return order
   })
 }
@@ -150,36 +201,36 @@ export async function submitPaymentProof(
       throw new Error("Pedido não encontrado.")
     }
 
+    assertTransition(order, "proof_submitted")
+
     const now = new Date().toISOString()
     order.proof = {
       id: `proof-${crypto.randomUUID()}`,
       fileName: input.fileName,
-      fileUrl: "/comprovativos/exemplo.pdf",
-      bankName: input.bankName,
-      transferReference: input.transferReference,
-      amountAoa: input.amountAoa,
+      fileUrl: input.fileUrl,
+      mimeType: input.mimeType,
+      sizeBytes: input.sizeBytes,
       submittedAt: now,
       notes: input.notes,
     }
-    order.status = "payment_received"
-    order.updatedAt = now
-    order.history.push({
-      id: `hist-${crypto.randomUUID()}`,
-      status: "payment_received",
-      note: "Comprovativo de transferência submetido pelo cliente.",
-      actorName: order.customerName,
-      createdAt: now,
-    })
+    order.status = "proof_submitted"
+    addHistory(
+      order,
+      "proof_submitted",
+      order.history.some((item) => item.status === "rejected")
+        ? "Novo comprovativo de transferência submetido pelo cliente."
+        : "Comprovativo de transferência submetido pelo cliente.",
+      order.customerName,
+      now
+    )
 
     return order
   })
 }
 
-export async function verifyPaymentProof(
+export async function confirmPayment(
   orderId: string,
-  approved: boolean,
-  actorName: string,
-  rejectionReason?: string
+  actorName: string
 ): Promise<Order> {
   return withLatency(() => {
     const order = getDemoStore().orders.find(
@@ -187,45 +238,47 @@ export async function verifyPaymentProof(
     )
     if (!order || !order.proof) throw new Error("Comprovativo não encontrado.")
 
+    assertTransition(order, "payment_confirmed")
+
     const now = new Date().toISOString()
     order.proof.verifiedAt = now
     order.proof.verifiedBy = actorName
-    order.proof.rejectionReason = approved ? undefined : rejectionReason
-
-    if (approved) {
-      order.status = "processing"
-      addHistory(order, "processing", "Pagamento confirmado.", actorName, now)
-    } else {
-      order.status = "cancelled"
-      addHistory(
-        order,
-        "cancelled",
-        rejectionReason ?? "Comprovativo rejeitado.",
-        actorName,
-        now
-      )
-    }
+    order.proof.rejectionReason = undefined
+    order.status = "payment_confirmed"
+    addHistory(order, "payment_confirmed", "Pagamento confirmado.", actorName, now)
 
     return order
   })
 }
 
-function addHistory(
-  order: Order,
-  status: OrderStatus,
-  note: string,
+export async function rejectPayment(
+  orderId: string,
   actorName: string,
-  createdAt: string
-): void {
-  const item: OrderStatusHistoryItem = {
-    id: `hist-${crypto.randomUUID()}`,
-    status,
-    note,
-    actorName,
-    createdAt,
-  }
-  order.history.push(item)
-  order.updatedAt = createdAt
+  rejectionReason: string
+): Promise<Order> {
+  return withLatency(() => {
+    const order = getDemoStore().orders.find(
+      (candidate) => candidate.id === orderId
+    )
+    if (!order || !order.proof) throw new Error("Comprovativo não encontrado.")
+
+    assertTransition(order, "rejected")
+
+    const now = new Date().toISOString()
+    order.proof.verifiedAt = now
+    order.proof.verifiedBy = actorName
+    order.proof.rejectionReason = rejectionReason
+    order.status = "rejected"
+    addHistory(
+      order,
+      "rejected",
+      `Comprovativo rejeitado: ${rejectionReason}`,
+      actorName,
+      now
+    )
+
+    return order
+  })
 }
 
 export async function updateOrderStatus(
@@ -239,8 +292,51 @@ export async function updateOrderStatus(
     )
     if (!order) throw new Error("Pedido não encontrado.")
 
+    if (input.status === "cancelled") {
+      if (order.status === "completed" || order.status === "cancelled") {
+        throw new Error("Este pedido já não pode ser cancelado.")
+      }
+    } else {
+      assertTransition(order, input.status)
+    }
+
+    if (input.status === "cancelled") {
+      releaseReservedStock(order)
+    }
+
     order.status = input.status
-    addHistory(order, input.status, input.note, actorName, new Date().toISOString())
+    addHistory(order, input.status, input.note, actorName)
+    return order
+  })
+}
+
+export async function cancelOrder(
+  orderId: string,
+  userId: string
+): Promise<Order> {
+  return withLatency(() => {
+    const order = getDemoStore().orders.find(
+      (candidate) => candidate.id === orderId
+    )
+    if (!order || order.userId !== userId) {
+      throw new Error("Pedido não encontrado.")
+    }
+
+    if (!CUSTOMER_CANCELLABLE_ORDER_STATUSES.includes(order.status)) {
+      throw new Error(
+        "O pedido já não pode ser cancelado. Contacte o apoio ao cliente."
+      )
+    }
+
+    releaseReservedStock(order)
+    order.status = "cancelled"
+    addHistory(
+      order,
+      "cancelled",
+      "Pedido cancelado pelo cliente.",
+      order.customerName
+    )
+
     return order
   })
 }

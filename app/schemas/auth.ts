@@ -13,19 +13,23 @@ export const registerSchema = z
     phone: z
       .string()
       .trim()
-      .min(9, "Introduza um número de telemóvel válido.")
-      .max(20, "Número de telemóvel inválido."),
+      .regex(
+        /^(\+?244[\s-]?)?9\d{2}[\s-]?\d{3}[\s-]?\d{3}$/,
+        "Introduza um telemóvel angolano válido."
+      ),
     nif: z
       .string()
       .trim()
-      .min(9, "O NIF deve ter pelo menos 9 caracteres.")
-      .max(20, "NIF inválido."),
+      .regex(/^\d{9}$/, "O NIF deve ter exactamente 9 dígitos."),
     province: z.string().trim().min(2, "Seleccione a província."),
     address: z.string().trim().min(5, "Introduza a morada."),
     password: z
       .string()
       .min(8, "A palavra-passe deve ter pelo menos 8 caracteres."),
     confirmPassword: z.string().min(8, "Confirme a palavra-passe."),
+    acceptTerms: z.boolean().refine((value) => value, {
+      message: "Aceite os termos e a política de privacidade.",
+    }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "As palavras-passe não coincidem.",

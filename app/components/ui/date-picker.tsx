@@ -1,5 +1,6 @@
 import * as React from "react"
 import { CalendarIcon } from "lucide-react"
+import { pt } from "date-fns/locale"
 import { cn } from "cn"
 import { Button } from "~/components/ui/button"
 import { Calendar } from "~/components/ui/calendar"
@@ -11,6 +12,7 @@ export interface DatePickerProps {
   onSelect?: (date: Date | undefined) => void
   placeholder?: string
   disabled?: boolean
+  minDate?: Date
   className?: string
 }
 
@@ -19,6 +21,7 @@ export function DatePicker({
   onSelect,
   placeholder = "Seleccione uma data",
   disabled = false,
+  minDate,
   className,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false)
@@ -44,7 +47,9 @@ export function DatePicker({
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
+          locale={pt}
           selected={date}
+          disabled={minDate ? { before: minDate } : undefined}
           onSelect={(newDate) => {
             onSelect?.(newDate)
             setOpen(false)

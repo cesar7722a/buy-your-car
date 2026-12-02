@@ -14,7 +14,7 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  return { user: await requireRole(request, ["admin"]) }
+  return { user: await requireRole(request, ["admin", "operator"]) }
 }
 
 export default function AdminVehicleNewPage({ loaderData }: Route.ComponentProps) {

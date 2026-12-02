@@ -6,6 +6,8 @@ export type TransmissionType = "Manual" | "Automática"
 
 export type CarStatus = "active" | "archived"
 
+export type CarSort = "name-asc" | "name-desc" | "price-asc" | "price-desc"
+
 export interface CarVersion {
   id: string
   name: string

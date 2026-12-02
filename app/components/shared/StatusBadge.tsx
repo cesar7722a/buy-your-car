@@ -15,13 +15,45 @@ interface StatusConfig {
 }
 
 const ORDER_STATUS_MAP: Record<OrderStatus, StatusConfig> = {
-  pending:          { label: "Pendente",           variant: "outline" },
-  awaiting_payment: { label: "A aguardar pagamento", variant: "secondary", className: "border-warning/50 bg-warning/10 text-warning" },
-  payment_received: { label: "Pagamento recebido", variant: "secondary", className: "border-success/50 bg-success/10 text-success" },
-  processing:       { label: "Em processamento",   variant: "secondary", className: "border-info/50 bg-info/10 text-info" },
-  ready:            { label: "Pronto",             variant: "secondary", className: "border-success/50 bg-success/10 text-success" },
-  delivered:        { label: "Entregue",           variant: "secondary", className: "bg-success/15 text-success border-success/40" },
-  cancelled:        { label: "Cancelado",          variant: "destructive" },
+  created: {
+    label: "Criado",
+    variant: "outline",
+    className: "text-muted-foreground",
+  },
+  awaiting_payment: {
+    label: "A aguardar pagamento",
+    variant: "secondary",
+    className: "border-warning/50 bg-warning/10 text-warning",
+  },
+  proof_submitted: {
+    label: "Comprovativo enviado",
+    variant: "secondary",
+    className: "border-info/50 bg-info/10 text-info",
+  },
+  payment_confirmed: {
+    label: "Pagamento confirmado",
+    variant: "secondary",
+    className: "border-success/50 bg-success/10 text-success",
+  },
+  ready_for_delivery: {
+    label: "Pronto para entrega",
+    variant: "secondary",
+    className: "border-accent/50 bg-accent/10 text-accent",
+  },
+  completed: {
+    label: "Concluído",
+    variant: "secondary",
+    className: "border-success/40 bg-success/15 text-success",
+  },
+  rejected: {
+    label: "Rejeitado",
+    variant: "destructive",
+  },
+  cancelled: {
+    label: "Cancelado",
+    variant: "outline",
+    className: "text-muted-foreground",
+  },
 }
 
 const GENERIC_STATUS_MAP: Record<GenericStatus, StatusConfig> = {

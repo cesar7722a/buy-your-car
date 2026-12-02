@@ -47,12 +47,13 @@ const COLOR_TOKENS = [
 ] as const
 
 const ORDER_STATUSES: OrderStatus[] = [
-  "pending",
+  "created",
   "awaiting_payment",
-  "payment_received",
-  "processing",
-  "ready",
-  "delivered",
+  "proof_submitted",
+  "payment_confirmed",
+  "ready_for_delivery",
+  "completed",
+  "rejected",
   "cancelled",
 ]
 

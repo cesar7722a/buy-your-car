@@ -22,7 +22,7 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const user = await requireRole(request, ["admin"])
+  const user = await requireRole(request, ["admin", "operator"])
   const [cars, users, orders, testDrives, messages, stock] = await Promise.all([
     listCars({ includeArchived: true }),
     listUsers(),
@@ -38,7 +38,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function AdminDashboardPage({ loaderData }: Route.ComponentProps) {
   const { user, cars, users, orders, testDrives, messages, stock } = loaderData
   const openOrders = orders.filter(
-    (order) => order.status !== "delivered" && order.status !== "cancelled"
+    (order) => order.status !== "completed" && order.status !== "cancelled"
   )
   const pendingMessages = messages.filter((message) => message.status === "new")
 

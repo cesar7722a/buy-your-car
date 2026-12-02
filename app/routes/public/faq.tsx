@@ -1,17 +1,24 @@
 import type { Route } from "./+types/faq"
 import { PublicLayout } from "~/components/layout/PublicLayout"
 import { PageHeader } from "~/components/shared/PageHeader"
+import { PublicErrorBoundary } from "~/components/shared/PublicErrorBoundary"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "~/components/ui/accordion"
+import { pageMeta } from "~/lib/meta"
 import { listFaq } from "~/services/content.server"
 
+export { PublicErrorBoundary as ErrorBoundary }
+
 export function meta() {
-  return [
-    { title: "Perguntas frequentes | Hyundai Angola" },
-    {
-      name: "description",
-      content:
-        "Respostas sobre compra online, transferência bancária, test drives, garantia e pós-venda.",
-    },
-  ]
+  return pageMeta({
+    title: "Perguntas frequentes | Hyundai Angola",
+    description:
+      "Respostas sobre compra online, transferência bancária, test drives, garantia e pós-venda.",
+  })
 }
 
 export async function loader() {
@@ -43,19 +50,21 @@ export default function FaqPage({ loaderData }: Route.ComponentProps) {
                 <h2 className="font-heading text-xl font-semibold text-foreground">
                   {category}
                 </h2>
-                <div className="space-y-2">
+                <Accordion
+                  multiple
+                  className="rounded-xl border border-border bg-card px-4"
+                >
                   {items?.map((item) => (
-                    <details
-                      key={item.id}
-                      className="group rounded-xl border border-border bg-card p-4"
-                    >
-                      <summary className="cursor-pointer list-none font-medium text-foreground marker:hidden">
+                    <AccordionItem key={item.id} value={item.id}>
+                      <AccordionTrigger className="min-h-11 py-4 text-base">
                         {item.question}
-                      </summary>
-                      <p className="mt-3 text-sm text-muted-foreground">{item.answer}</p>
-                    </details>
+                      </AccordionTrigger>
+                      <AccordionContent className="pb-4 text-muted-foreground">
+                        {item.answer}
+                      </AccordionContent>
+                    </AccordionItem>
                   ))}
-                </div>
+                </Accordion>
               </section>
             ))}
           </div>

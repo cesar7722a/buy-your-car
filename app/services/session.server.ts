@@ -1,5 +1,8 @@
 import { createCookieSessionStorage, redirect } from "react-router"
-import { dashboardPathForRole } from "~/lib/auth"
+import {
+  canRoleAccessPath,
+  dashboardPathForRole,
+} from "~/lib/auth"
 import type { SessionUser, UserRole } from "~/types"
 import { getUserById } from "./users.server"
 
@@ -34,12 +37,32 @@ export function safeRedirectTo(value: unknown, fallback = "/conta"): string {
     typeof value !== "string" ||
     !value.startsWith("/") ||
     value.startsWith("//") ||
-    value.startsWith("/\\")
+    value.startsWith("/\\") ||
+    value.includes("\n") ||
+    value.includes("\r")
   ) {
     return fallback
   }
 
   return value
+}
+
+/**
+ * Lê redirectTo do URL do pedido e só o devolve se for um caminho interno
+ * válido e acessível ao papel do utilizador autenticado.
+ */
+export function getSafeRedirect(
+  request: Request,
+  user: SessionUser,
+  requestedRedirect?: unknown
+): string {
+  const fallback = dashboardPathForRole(user.role)
+  const redirectTo =
+    requestedRedirect ??
+    new URL(request.url).searchParams.get("redirectTo")
+  const path = safeRedirectTo(redirectTo, fallback)
+
+  return canRoleAccessPath(user.role, path) ? path : fallback
 }
 
 export async function getUser(request: Request): Promise<SessionUser | null> {
@@ -68,10 +91,38 @@ export async function requireRole(
   if (!roles.includes(user.role)) {
     throw new Response("Sem permissão", {
       status: 403,
-      statusText: "Sem permissão",
+      statusText: "Não tem permissão para aceder a esta área.",
     })
   }
 
+  return user
+}
+
+export async function requireCustomer(request: Request): Promise<SessionUser> {
+  const user = await requireUser(request)
+
+  if (user.role !== "customer") {
+    throw new Response("As contas internas não podem fazer compras.", {
+      status: 403,
+      statusText:
+        "As contas internas não podem fazer compras. Use uma conta de cliente.",
+    })
+  }
+
+  return user
+}
+
+/**
+ * Garante sessão de cliente nas páginas de /conta. Contas internas são
+ * encaminhadas para o painel de administração.
+ */
+export async function requireCustomerArea(
+  request: Request
+): Promise<SessionUser> {
+  const user = await requireUser(request)
+  if (user.role !== "customer") {
+    throw redirect(dashboardPathForRole(user.role))
+  }
   return user
 }
 

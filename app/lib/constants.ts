@@ -1,4 +1,10 @@
-import type { CompanyBankDetails } from "~/types"
+import type {
+  CarCategory,
+  CarSort,
+  CompanyBankDetails,
+  FuelType,
+  TransmissionType,
+} from "~/types"
 
 /**
  * Application constants for Hyundai Angola.
@@ -34,6 +40,57 @@ export const ANGOLA_PROVINCES = [
   "Cuanza Sul",
   "Malanje",
   "Namibe",
+] as const
+
+export const CATEGORY_LABELS: Record<CarCategory, string> = {
+  citadino: "Citadino",
+  sedan: "Sedan",
+  suv: "SUV",
+}
+
+export const CAR_CATEGORY_OPTIONS: { value: CarCategory; label: string }[] = [
+  { value: "citadino", label: "Citadino" },
+  { value: "sedan", label: "Sedan" },
+  { value: "suv", label: "SUV" },
+]
+
+export const FUEL_FILTER_OPTIONS: {
+  value: string
+  label: FuelType
+  fuel: FuelType
+}[] = [
+  { value: "gasolina", label: "Gasolina", fuel: "Gasolina" },
+  { value: "gasoleo", label: "Gasóleo", fuel: "Gasóleo" },
+  { value: "hibrido", label: "Híbrido", fuel: "Híbrido" },
+  { value: "electrico", label: "Eléctrico", fuel: "Eléctrico" },
+]
+
+export const TRANSMISSION_FILTER_OPTIONS: {
+  value: string
+  label: TransmissionType
+  transmission: TransmissionType
+}[] = [
+  { value: "manual", label: "Manual", transmission: "Manual" },
+  { value: "automatica", label: "Automática", transmission: "Automática" },
+]
+
+export const CAR_SORT_OPTIONS: { value: CarSort; label: string }[] = [
+  { value: "name-asc", label: "Nome (A–Z)" },
+  { value: "name-desc", label: "Nome (Z–A)" },
+  { value: "price-asc", label: "Preço (menor primeiro)" },
+  { value: "price-desc", label: "Preço (maior primeiro)" },
+]
+
+export const FINANCE_DEFAULT_ANNUAL_RATE = 18
+export const FINANCE_MIN_ANNUAL_RATE = 0
+export const FINANCE_MAX_ANNUAL_RATE = 40
+export const FINANCE_TERM_OPTIONS = [12, 24, 36, 48, 60] as const
+
+export const SERVICE_OPTIONS = [
+  "Revisão periódica",
+  "Garantia",
+  "Peças e acessórios",
+  "Diagnóstico",
 ] as const
 
 export const DEMO_ACCOUNTS = [

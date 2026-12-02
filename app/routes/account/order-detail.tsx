@@ -1,13 +1,15 @@
-import { Link } from "react-router"
+import { Form, Link, data, redirect } from "react-router"
 import type { Route } from "./+types/order-detail"
 import { AccountLayout } from "~/components/layout/AccountLayout"
 import { PageHeader } from "~/components/shared/PageHeader"
 import { StatusBadge } from "~/components/shared/StatusBadge"
+import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card"
 import { formatDateTime, formatKz } from "~/lib/format"
-import { getOrderForUser } from "~/services/orders.server"
-import { requireUser } from "~/services/session.server"
+import { canCustomerCancel, canSubmitPaymentProof } from "~/lib/order-status"
+import { getOrderById, cancelOrder } from "~/services/orders.server"
+import { requireCustomerArea } from "~/services/session.server"
 
 export function meta() {
   return [
@@ -17,8 +19,8 @@ export function meta() {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await requireUser(request)
-  const order = await getOrderForUser(params.id, user.id)
+  const user = await requireCustomerArea(request)
+  const order = await getOrderById(params.id)
 
   if (!order) {
     throw new Response("Pedido não encontrado", {
@@ -27,11 +29,66 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     })
   }
 
-  return { user, order }
+  if (order.userId !== user.id) {
+    throw new Response("Pedido não autorizado", {
+      status: 403,
+      statusText: "Não tem permissão para aceder a este pedido.",
+    })
+  }
+
+  return {
+    user,
+    order,
+    cancelled: new URL(request.url).searchParams.get("cancelado") === "1",
+  }
 }
 
-export default function OrderDetailPage({ loaderData }: Route.ComponentProps) {
-  const { user, order } = loaderData
+export async function action({ request, params }: Route.ActionArgs) {
+  const user = await requireCustomerArea(request)
+  const order = await getOrderById(params.id)
+
+  if (!order) {
+    throw new Response("Pedido não encontrado", {
+      status: 404,
+      statusText: "Pedido não encontrado",
+    })
+  }
+
+  if (order.userId !== user.id) {
+    throw new Response("Pedido não autorizado", {
+      status: 403,
+      statusText: "Não tem permissão para aceder a este pedido.",
+    })
+  }
+
+  const formData = await request.formData()
+  if (String(formData.get("intent") ?? "") === "cancel") {
+    try {
+      await cancelOrder(order.id, user.id)
+      return redirect(`/conta/pedidos/${order.id}?cancelado=1`)
+    } catch (error) {
+      return data(
+        {
+          formError:
+            error instanceof Error
+              ? error.message
+              : "Não foi possível cancelar o pedido.",
+        },
+        { status: 400 }
+      )
+    }
+  }
+
+  return data({ formError: "Acção inválida." }, { status: 400 })
+}
+
+export default function OrderDetailPage({
+  loaderData,
+  actionData,
+}: Route.ComponentProps) {
+  const { user, order, cancelled } = loaderData
+  const canCancel = canCustomerCancel(order.status)
+  const canPay = canSubmitPaymentProof(order.status)
 
   return (
     <AccountLayout user={user}>
@@ -43,6 +100,22 @@ export default function OrderDetailPage({ loaderData }: Route.ComponentProps) {
           Voltar aos pedidos
         </Button>
       </PageHeader>
+
+      {cancelled && (
+        <Alert className="mb-6">
+          <AlertTitle>Pedido cancelado</AlertTitle>
+          <AlertDescription>
+            O pedido foi cancelado e a unidade de stock foi libertada.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {actionData?.formError && (
+        <Alert variant="destructive" className="mb-6">
+          <AlertTitle>Não foi possível actualizar o pedido</AlertTitle>
+          <AlertDescription>{actionData.formError}</AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
@@ -104,24 +177,32 @@ export default function OrderDetailPage({ loaderData }: Route.ComponentProps) {
                   {order.proof.fileName}
                 </p>
                 <p>
-                  <span className="text-muted-foreground">Banco: </span>
-                  {order.proof.bankName}
-                </p>
-                <p>
-                  <span className="text-muted-foreground">Referência: </span>
-                  {order.proof.transferReference}
-                </p>
-                <p>
-                  <span className="text-muted-foreground">Valor: </span>
-                  {formatKz(order.proof.amountAoa)}
-                </p>
-                <p>
                   <span className="text-muted-foreground">Submetido em: </span>
                   {formatDateTime(order.proof.submittedAt)}
                 </p>
+                {order.proof.notes && (
+                  <p>
+                    <span className="text-muted-foreground">Notas: </span>
+                    {order.proof.notes}
+                  </p>
+                )}
                 {order.proof.rejectionReason && (
                   <p className="text-destructive">{order.proof.rejectionReason}</p>
                 )}
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={
+                    <a
+                      href={order.proof.fileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      download={order.proof.fileName}
+                    />
+                  }
+                >
+                  Ver comprovativo
+                </Button>
               </CardContent>
             </Card>
           )}
@@ -147,6 +228,25 @@ export default function OrderDetailPage({ loaderData }: Route.ComponentProps) {
             <p className="pt-2 text-xs text-muted-foreground">
               Valores fictícios de demonstração.
             </p>
+            {canPay && (
+              <Button
+                className="mt-3 w-full"
+                nativeButton={false}
+                render={
+                  <Link to={`/conta/pedidos/${order.id}/pagamento`} />
+                }
+              >
+                Continuar pagamento
+              </Button>
+            )}
+            {canCancel && (
+              <Form method="post" className="mt-3">
+                <input type="hidden" name="intent" value="cancel" />
+                <Button type="submit" variant="destructive" className="w-full">
+                  Cancelar pedido
+                </Button>
+              </Form>
+            )}
           </CardContent>
         </Card>
       </div>

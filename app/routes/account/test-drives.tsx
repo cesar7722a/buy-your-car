@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "~/components/ui/table"
 import { formatDate } from "~/lib/format"
-import { requireUser } from "~/services/session.server"
+import { requireCustomerArea } from "~/services/session.server"
 import { listTestDrives } from "~/services/test-drives.server"
 
 const STATUS_LABELS = {
@@ -30,7 +30,7 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const user = await requireUser(request)
+  const user = await requireCustomerArea(request)
   const testDrives = await listTestDrives({ userId: user.id })
   return { user, testDrives }
 }

@@ -41,48 +41,61 @@ function buildStock(): StockEntry[] {
 }
 
 const ORDER_STATUSES: OrderStatus[] = [
-  "delivered",
-  "ready",
-  "processing",
-  "payment_received",
+  "completed",
+  "ready_for_delivery",
+  "payment_confirmed",
+  "proof_submitted",
   "awaiting_payment",
-  "pending",
+  "created",
   "cancelled",
-  "delivered",
-  "processing",
-  "payment_received",
+  "completed",
+  "payment_confirmed",
+  "proof_submitted",
   "awaiting_payment",
-  "pending",
-  "delivered",
-  "cancelled",
-  "ready",
+  "created",
+  "completed",
+  "rejected",
+  "ready_for_delivery",
 ]
 
 const STATUS_NOTES: Record<OrderStatus, string> = {
-  pending: "Pedido recebido e registado.",
+  created: "Pedido recebido e registado.",
   awaiting_payment: "Instruções de transferência bancária enviadas ao cliente.",
-  payment_received: "Comprovativo de transferência recebido.",
-  processing: "Documentação do veículo em preparação.",
-  ready: "Veículo pronto para entrega no concessionário.",
-  delivered: "Veículo entregue ao cliente.",
+  proof_submitted: "Comprovativo de transferência submetido pelo cliente.",
+  payment_confirmed: "Pagamento confirmado pela equipa Hyundai Angola.",
+  ready_for_delivery: "Veículo pronto para entrega no concessionário.",
+  completed: "Veículo entregue ao cliente.",
+  rejected: "Comprovativo de pagamento rejeitado.",
   cancelled: "Pedido cancelado.",
 }
 
 const STATUS_FLOW: Record<OrderStatus, OrderStatus[]> = {
-  pending: ["pending"],
-  awaiting_payment: ["pending", "awaiting_payment"],
-  payment_received: ["pending", "awaiting_payment", "payment_received"],
-  processing: ["pending", "awaiting_payment", "payment_received", "processing"],
-  ready: ["pending", "awaiting_payment", "payment_received", "processing", "ready"],
-  delivered: [
-    "pending",
+  created: ["created"],
+  awaiting_payment: ["created", "awaiting_payment"],
+  proof_submitted: ["created", "awaiting_payment", "proof_submitted"],
+  payment_confirmed: [
+    "created",
     "awaiting_payment",
-    "payment_received",
-    "processing",
-    "ready",
-    "delivered",
+    "proof_submitted",
+    "payment_confirmed",
   ],
-  cancelled: ["pending", "cancelled"],
+  ready_for_delivery: [
+    "created",
+    "awaiting_payment",
+    "proof_submitted",
+    "payment_confirmed",
+    "ready_for_delivery",
+  ],
+  completed: [
+    "created",
+    "awaiting_payment",
+    "proof_submitted",
+    "payment_confirmed",
+    "ready_for_delivery",
+    "completed",
+  ],
+  rejected: ["created", "awaiting_payment", "proof_submitted", "rejected"],
+  cancelled: ["created", "awaiting_payment", "cancelled"],
 }
 
 function buildHistory(
@@ -96,7 +109,7 @@ function buildHistory(
     status: step,
     note: STATUS_NOTES[step],
     actorName:
-      step === "pending" || step === "cancelled"
+      step === "created" || step === "proof_submitted" || step === "cancelled"
         ? customerName
         : "Equipa Hyundai Angola",
     createdAt: new Date(base + index * 6 * 3_600_000).toISOString(),
@@ -117,10 +130,15 @@ function buildOrders(): Order[] {
     )
     const createdAt = daysAgo(44 - index * 2)
     const updatedAt = daysAgo(43 - index * 2)
-    const reference = `HA-2026-${String(index + 1).padStart(4, "0")}`
+    const reference = `HA-2026-${String(index + 1).padStart(6, "0")}`
     const hasProof =
-      ["payment_received", "processing", "ready", "delivered"].includes(status) ||
-      (status === "cancelled" && index % 3 === 0)
+      ["proof_submitted", "payment_confirmed", "ready_for_delivery", "completed", "rejected"].includes(
+        status
+      ) || (status === "cancelled" && index % 3 === 0)
+    const verified = ["payment_confirmed", "ready_for_delivery", "completed"].includes(
+      status
+    )
+    const rejected = status === "rejected" || (status === "cancelled" && hasProof)
 
     return {
       id: `order-${String(index + 1).padStart(3, "0")}`,
@@ -142,6 +160,7 @@ function buildOrders(): Order[] {
       customerEmail: customer.email,
       customerPhone: customer.phone,
       customerNif: customer.nif,
+      customerBi: `123456789LA${String(index + 1).padStart(3, "0")}`,
       status,
       history: buildHistory(status, createdAt, customer.name),
       proof: hasProof
@@ -149,29 +168,26 @@ function buildOrders(): Order[] {
             id: `proof-${index + 1}`,
             fileName: `${reference}-comprovativo.pdf`,
             fileUrl: "/comprovativos/exemplo.pdf",
-            bankName: "Banco Exemplo de Angola (FICTÍCIO)",
-            transferReference: `TRF-${2026000 + index}`,
-            amountAoa: version.priceAoa + accessoriesTotalAoa,
+            mimeType: "application/pdf",
+            sizeBytes: 248_000,
             submittedAt: new Date(
               new Date(createdAt).getTime() + 8 * 3_600_000
             ).toISOString(),
-            notes:
-              status === "cancelled"
-                ? "Comprovativo com valor divergente."
-                : "Comprovativo submetido através da área de cliente.",
-            verifiedAt:
-              status === "cancelled"
-                ? undefined
-                : new Date(
-                    new Date(createdAt).getTime() + 20 * 3_600_000
-                  ).toISOString(),
-            verifiedBy: status === "cancelled" ? undefined : "Administrador Hyundai",
-            rejectionReason:
-              status === "cancelled"
-                ? "O valor transferido não corresponde ao total do pedido."
-                : undefined,
+            notes: rejected
+              ? "Comprovativo com dados divergentes."
+              : "Comprovativo submetido através da área de cliente.",
+            verifiedAt: verified || rejected
+              ? new Date(
+                  new Date(createdAt).getTime() + 20 * 3_600_000
+                ).toISOString()
+              : undefined,
+            verifiedBy: verified || rejected ? "Administrador Hyundai" : undefined,
+            rejectionReason: rejected
+              ? "O comprovativo não permite confirmar a transferência."
+              : undefined,
           }
         : undefined,
+      stockReserved: false,
       createdAt,
       updatedAt,
     }

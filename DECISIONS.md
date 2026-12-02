@@ -81,6 +81,74 @@
 - Administração: resumo, veículos, stock, pedidos, test drives, mensagens, clientes, utilizadores, concessionários, conteúdo e definições.
 - Checkout e pagamento já exigem sessão; os formulários completos ficam para as partes seguintes.
 
+## Parte 4 (Layout público e páginas públicas)
+
+### Meta e Open Graph
+- Criado `pageMeta()` em `app/lib/meta.ts` para centralizar título, descrição, `og:*` e `twitter:*`; as rotas públicas passaram a devolver meta própria, incluindo imagem quando existe activo.
+- Página 404 e `ErrorBoundary` global usam a identidade do site através de `PublicErrorBoundary`, com acções para voltar ao início ou tentar novamente.
+
+### Formulários públicos
+- Mantido o padrão do login: `<Form>` do React Router + `action` no servidor + `schema.safeParse` + `toFieldErrors`. Apesar de o stack prever React Hook Form, esta abordagem garante SSR e funcionamento sem JavaScript nos formulários públicos.
+- Criados `FormErrorSummary` e `FormSuccess` em `app/components/forms/FormStatus.tsx` para estados de erro e sucesso consistentes.
+- Test drive, contacto e pós-venda usam mensagens em português, estados de submissão e preservação de valores após erro.
+- Telemóvel angolano normalizado e validado como 9 dígitos começados por 9; aceita espaços, hífenes e prefixo `+244`.
+- Datas usam `formatDateInput`/`parseDateInput` para evitar desvios UTC; `DatePicker` foi estendido com `minDate` e locale `pt`.
+
+### Filtros e parâmetros de URL
+- Catálogo usa `q`, `categoria`, `combustivel`, `transmissao`, `precoMin`, `precoMax` e `ordenar`; a filtragem e ordenação são aplicadas no loader e os filtros são partilháveis por URL.
+- Filtros mobile usam `Sheet`; desktop usa coluna fixa. A contagem de filtros activos é calculada no loader.
+- Comparador usa `?m=slug1,slug2,slug3`, limitado a três modelos, com remoção/adição sem perder os restantes parâmetros.
+- Concessionários usam `?provincia=`; o mapa é um bloco provisório até integração de um serviço de mapas.
+
+### Compra simulada
+- O detalhe do veículo permite escolher versão e cor, actualiza esses valores na URL (`versao`, `cor`), consulta stock e envia para `/checkout/:slug` com os parâmetros seleccionados.
+- O botão de favoritos exige sessão e redirecciona para login com `redirectTo`; após autenticação o pedido de favorito deve ser repetido (sem persistência temporária do intent).
+- Simulador calcula prestação pelo método francês com entrada, prazo e taxa; valores meramente informativos.
+
+### Pós-venda
+- O formulário de pós-venda cria uma `ContactMessage` com assunto e corpo descritivos (serviço, veículo, concessionário, data e observações), reutilizando `createMessage`.
+- Test drives e pós-venda não exigem login; quando existe sessão, o test drive fica associado ao utilizador.
+
+### Conteúdo provisório
+- Sobre, termos e privacidade foram preenchidos com texto de demonstração. Termos e privacidade estão explicitamente marcados como provisórios.
+- FAQ passou de `<details>` para o `Accordion` Base UI.
+
 ## Pendente
-- Rota `/conta/pedidos/:id/pagamento` partilha prefixo com `/conta/pedidos/:id` — estrutura de layouts aninhados a definir nas partes seguintes.
-- Formulários de registo, contacto, test drive, checkout e gestão administrativa ainda são provisórios.
+- Mapa de concessionários por integrar (bloco provisório na página pública).
+- Textos legais (termos e privacidade) são provisórios.
+- Persistir o intent de favorito após login (actualmente o utilizador tem de repetir a acção).
+- Formulários administrativos e páginas de conteúdo continuam provisórios.
+
+## Parte 5 (Autenticação, checkout e gestão de pedidos)
+
+### Autenticação e controlo de acesso
+- Login, registo, recuperação e redefinição usam React Hook Form + Zod no cliente e voltam a validar com Zod no `action` do servidor.
+- Após login, utilizadores com sessão são redireccionados para o destino do papel: `admin`/`operator` → `/admin`, `customer` → `/conta`; utilizadores internos em `/conta` são redireccionados para `/admin`.
+- `redirectTo` continua a ser usado para clientes, mas apenas se for um caminho interno, seguro e acessível ao papel; caso contrário aplica-se o destino por defeito.
+- `admin` e `operator` têm acesso às rotas de administração nesta fase, porque ainda não existe matriz granular de permissões por módulo.
+- 403 usa `statusText` específico e `PublicErrorBoundary` mostra uma página “Sem permissão” com retorno ao painel do papel.
+
+### Registo e perfil
+- O BI é validado no formato fictício `9 dígitos + 2 letras + 3 dígitos` (ex.: `123456789LA001`).
+- O NIF tem exactamente 9 dígitos e o telemóvel é normalizado no formato angolano (9 dígitos começados por 9, com suporte para espaços, hífenes e prefixo `+244`).
+- O registo exige aceitação explícita dos termos; as contas criadas ficam com papel `customer`.
+
+### Checkout e pagamento
+- O checkout tem três passos: configuração e concessionário, dados do comprador e confirmação.
+- O rascunho fica num cookie de sessão separado (`__hyundai_checkout`) com validade de 2 horas; só é aceite se pertencer ao mesmo modelo.
+- A criação do pedido volta a validar stock, versão, cor, concessionário e acessórios no servidor antes de reservar stock.
+- As referências seguem o formato `HA-AAAA-NNNNNN`; os preços, IBAN e demais dados bancários continuam fictícios.
+- O comprovativo aceita PDF, JPG ou PNG até 5 MB. Para esta fase é convertido para `data:<mime>;base64,...` em memória; em produção deve ser substituído por armazenamento de ficheiros.
+- A rejeição do comprovativo permite novo envio pelo cliente; o cancelamento e a confirmação de pagamento libertam a reserva de stock apenas uma vez através de `stockReserved`.
+
+### Estados do pedido
+- Estados: `created`, `awaiting_payment`, `proof_submitted`, `payment_confirmed`, `ready_for_delivery`, `completed`, `rejected`, `cancelled`.
+- Cada transição registada em histórico inclui acção, estado anterior, estado novo, nota, autor e data.
+- O cliente pode cancelar pedidos em `awaiting_payment`, `proof_submitted` ou `rejected`; não pode alterar pedidos já confirmados, prontos, concluídos ou cancelados.
+
+### Pendente
+- Substituir comprovativos em memória por um serviço de armazenamento real.
+- Definir permissões granulares entre `admin` e `operator`.
+- Persistir o intent de favorito/test drive após login quando aplicável.
+- Formulários administrativos e páginas de conteúdo continuam provisórios.
+- Ligar a camada de serviços a base de dados, autenticação e pagamentos reais numa fase posterior.

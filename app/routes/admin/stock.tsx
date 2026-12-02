@@ -21,7 +21,7 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const user = await requireRole(request, ["admin"])
+  const user = await requireRole(request, ["admin", "operator"])
   const stock = await listStock()
   return { user, stock }
 }

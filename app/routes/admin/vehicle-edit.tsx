@@ -17,7 +17,7 @@ export function meta() {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await requireRole(request, ["admin"])
+  const user = await requireRole(request, ["admin", "operator"])
   const car = await getCarById(params.id)
 
   if (!car) {

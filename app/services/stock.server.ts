@@ -78,6 +78,40 @@ export async function getStockQuantity(
   })
 }
 
+export function reserveStockEntry(
+  carId: string,
+  versionId: string,
+  colorId: string,
+  quantity = 1
+): boolean {
+  const entry = getDemoStore().stock.find(
+    (candidate) =>
+      candidate.carId === carId &&
+      candidate.versionId === versionId &&
+      candidate.colorId === colorId
+  )
+
+  if (!entry || entry.quantity < quantity) return false
+  entry.quantity -= quantity
+  return true
+}
+
+export function releaseStockEntry(
+  carId: string,
+  versionId: string,
+  colorId: string,
+  quantity = 1
+): void {
+  const entry = getDemoStore().stock.find(
+    (candidate) =>
+      candidate.carId === carId &&
+      candidate.versionId === versionId &&
+      candidate.colorId === colorId
+  )
+
+  if (entry) entry.quantity += quantity
+}
+
 export async function getStockSummary(): Promise<StockSummary> {
   return withLatency(() => {
     const stock = getDemoStore().stock
