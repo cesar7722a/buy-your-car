@@ -40,15 +40,22 @@
 
 ### Cores em OKLCH
 - As cores definidas em hex (`#002C5F`, `#00AAD2`, `#FFFFFF`, `#F4F6F9`, `#E3E8EF`, `#0B1B2B`, `#5B6B7C`, `#16A34A`, `#F59E0B`, `#DC2626`, `#2563EB`) foram convertidas para `oklch` em `app/app.css`, mantendo o modo claro exclusivo.
+- Componentes usam apenas variáveis/tokens de tema; foi adicionado `--destructive-foreground` para texto sobre erro.
+
+### Modo claro exclusivo
+- O Tailwind v4 passou a usar variante `dark` baseada em classe (`@custom-variant dark (&:where(.dark, .dark *))`). Como a aplicação nunca aplica `.dark`, as variantes `dark:` dos componentes gerados ficam inertes e não seguem `prefers-color-scheme`.
 
 ### Base UI sem `asChild`
-- Confirmado nos ficheiros em `app/components/ui/`: `Button` e `SidebarMenuButton` usam a propriedade `render` (com `nativeButton={false}` quando o elemento renderizado é `<Link>`), em vez de `asChild`.
+- Confirmado nos ficheiros em `app/components/ui/`: `Button` usa a propriedade `render` com `nativeButton={false}` quando o elemento renderizado é `<Link>`; `SidebarMenuButton` usa `render` em vez de `asChild`.
 
 ### Layout Cliente e Admin
 - Criado `DashboardLayout` (`app/components/layout/DashboardLayout.tsx`) reutilizável para ambas as áreas (`/conta` e `/admin`) usando `Sidebar` do shadcn Base UI (colapsável em `Sheet` no telemóvel).
 
+### Alvos de toque e raios
+- Botões, campos, ligações de navegação e itens de menu usam alvo mínimo de 44 px. Botões e campos usam raio de 8 px (`--radius-md`), superfícies base 10 px e cartões 12 px (`--radius-xl`).
+
 ### Rota temporária `/estilos`
-- Registada em `app/routes.ts` e implementada em `app/routes/public/styles.tsx` com SVG inline provisório para os cartões de veículo; a remover na Parte 9.
+- Registada em `app/routes.ts` e implementada em `app/routes/public/styles.tsx` com placeholder provisório nos cartões de veículo (sem cores fixas) e secção de forma/espaçamento; a remover na Parte 9.
 
 ## Pendente
 - Rota `/conta/pedidos/:id/pagamento` partilha prefixo com `/conta/pedidos/:id` — estrutura de layouts aninhados a definir nas partes seguintes.

@@ -6,6 +6,7 @@ import {
   Scripts,
   ScrollRestoration,
 } from "react-router"
+import { MotionConfig } from "motion/react"
 import { TooltipProvider } from "~/components/ui/tooltip"
 import type { Route } from "./+types/root"
 import "./app.css"
@@ -16,7 +17,7 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt" dir="ltr">
+    <html lang="pt-AO" dir="ltr">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -25,7 +26,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body className="bg-background text-foreground antialiased">
         <TooltipProvider>
-          {children}
+          <MotionConfig reducedMotion="user">{children}</MotionConfig>
         </TooltipProvider>
         <ScrollRestoration />
         <Scripts />

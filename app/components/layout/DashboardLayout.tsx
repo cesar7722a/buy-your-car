@@ -96,7 +96,7 @@ export function DashboardLayout({
       <SidebarInset>
         <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-4 sm:px-6">
           <div className="flex items-center gap-2">
-            <SidebarTrigger className="size-11 sm:size-9" aria-label="Alternar barra lateral" />
+            <SidebarTrigger className="size-11" aria-label="Alternar barra lateral" />
             <Separator orientation="vertical" className="h-4" />
             <span className="text-sm font-medium text-muted-foreground">{areaLabel}</span>
           </div>

@@ -32,14 +32,17 @@ const NAV_ITEMS: NavItem[] = [
 
 function NavLink({ item }: { item: NavItem }) {
   const { pathname } = useLocation()
+  const menuId = React.useId()
+  const [open, setOpen] = React.useState(false)
   const isActive = pathname === item.href || pathname.startsWith(item.href + "/")
 
   if (!item.children) {
     return (
       <Link
         to={item.href}
+        aria-current={isActive ? "page" : undefined}
         className={cn(
-          "relative flex items-center px-3 py-2 text-sm font-medium transition-colors hover:text-primary focus-visible:rounded-md",
+          "relative flex min-h-11 items-center px-3 py-2 text-sm font-medium transition-colors hover:text-primary focus-visible:rounded-md",
           isActive ? "text-primary" : "text-foreground/80"
         )}
       >
@@ -52,20 +55,52 @@ function NavLink({ item }: { item: NavItem }) {
   }
 
   return (
-    <div className="group relative">
+    <div
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false)
+      }}
+      onBlur={(event) => {
+        const nextTarget = event.relatedTarget
+        if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+          setOpen(false)
+        }
+      }}
+    >
       <button
-        className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-primary"
-        aria-haspopup="true"
+        type="button"
+        className="flex min-h-11 items-center gap-1 px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-primary"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((value) => !value)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault()
+            setOpen(true)
+          }
+        }}
       >
         {item.label}
-        <ChevronDown className="size-3.5 transition-transform group-hover:rotate-180" />
+        <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
       </button>
-      <div className="absolute left-0 top-full z-50 hidden min-w-[180px] rounded-lg border border-border bg-popover p-1 shadow-md group-hover:block">
+      <div
+        id={menuId}
+        role="menu"
+        className={cn(
+          "absolute left-0 top-full z-50 min-w-[180px] rounded-lg border border-border bg-popover p-1 shadow-md",
+          open ? "block" : "hidden"
+        )}
+      >
         {item.children.map((child) => (
           <Link
             key={child.href}
             to={child.href}
-            className="block rounded-md px-3 py-2 text-sm text-foreground/80 hover:bg-muted hover:text-primary"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex min-h-11 items-center rounded-md px-3 py-2 text-sm text-foreground/80 hover:bg-muted hover:text-primary"
           >
             {child.label}
           </Link>
@@ -130,7 +165,7 @@ export function PublicHeader() {
 
             {/* Botão menu mobile */}
             <button
-              className="flex size-11 items-center justify-center rounded-lg text-foreground hover:bg-muted lg:hidden"
+              className="flex size-11 items-center justify-center rounded-md text-foreground hover:bg-muted lg:hidden"
               aria-label="Abrir menu"
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
@@ -166,7 +201,7 @@ export function PublicHeader() {
                         key={child.href}
                         to={child.href}
                         onClick={() => setMobileOpen(false)}
-                        className="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-primary"
+                        className="flex min-h-11 items-center rounded-md px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-primary"
                       >
                         {child.label}
                       </Link>
@@ -177,7 +212,7 @@ export function PublicHeader() {
                       key={item.href}
                       to={item.href}
                       onClick={() => setMobileOpen(false)}
-                      className="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-primary"
+                      className="flex min-h-11 items-center rounded-md px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-primary"
                     >
                       {item.label}
                     </Link>,

@@ -42,7 +42,7 @@ const COLOR_TOKENS = [
   { name: "Texto secundário", token: "--muted-foreground", swatchClass: "bg-muted-foreground text-background" },
   { name: "Sucesso", token: "--success", swatchClass: "bg-success text-success-foreground" },
   { name: "Aviso", token: "--warning", swatchClass: "bg-warning text-warning-foreground" },
-  { name: "Erro", token: "--destructive", swatchClass: "bg-destructive text-white" },
+  { name: "Erro", token: "--destructive", swatchClass: "bg-destructive text-destructive-foreground" },
   { name: "Informação", token: "--info", swatchClass: "bg-info text-info-foreground" },
 ] as const
 
@@ -58,11 +58,11 @@ const ORDER_STATUSES: OrderStatus[] = [
 
 const GENERIC_STATUSES: GenericStatus[] = ["active", "inactive", "draft", "archived"]
 
-const PLACEHOLDER_CAR_SVG =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#F4F6F9"/><rect x="140" y="250" width="520" height="140" rx="28" fill="#002C5F" opacity="0.12"/><text x="400" y="325" font-family="sans-serif" font-size="24" font-weight="700" fill="#002C5F" text-anchor="middle">Imagem Provisória 4:3</text></svg>'
-  )
+const SHAPE_TOKENS = [
+  { name: "Botões e campos", value: "8 px", radiusClass: "rounded-md" },
+  { name: "Raio base", value: "10 px", radiusClass: "rounded-lg" },
+  { name: "Cartões", value: "12 px", radiusClass: "rounded-xl" },
+] as const
 
 export default function StylesPage() {
   return (
@@ -133,6 +133,35 @@ export default function StylesPage() {
                 </div>
               </CardContent>
             </Card>
+          </div>
+
+          <Separator />
+
+          {/* ── Forma & Espaçamento ─────────────────────────────────────── */}
+          <div className="space-y-6">
+            <SectionHeader
+              label="Forma & Espaçamento"
+              title="Raios, sombras e alvos de toque"
+              description="Raio base de 10 px, cartões de 12 px, botões e campos de 8 px. Contentor máximo de 1280 px, secções entre 64 e 96 px e alvos de toque a partir de 44 px."
+            />
+            <div className="grid gap-4 sm:grid-cols-3">
+              {SHAPE_TOKENS.map((item) => (
+                <div
+                  key={item.name}
+                  className={`flex h-28 flex-col justify-between border border-border bg-card p-4 shadow-sm ${item.radiusClass}`}
+                >
+                  <span className="text-sm font-semibold text-foreground">{item.name}</span>
+                  <span className="text-xs text-muted-foreground">{item.value}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-foreground">Alvo de toque</p>
+                <p className="text-xs text-muted-foreground">Mínimo de 44 px em botões e campos.</p>
+              </div>
+              <Button size="sm">Acção de exemplo</Button>
+            </div>
           </div>
 
           <Separator />
@@ -220,7 +249,6 @@ export default function StylesPage() {
                 name="Tucson 2.0 Elegance"
                 category="SUV"
                 basePrice={34900000}
-                imageUrl={PLACEHOLDER_CAR_SVG}
                 imageAlt="Ilustração provisória do Tucson"
               />
               <CarCard
@@ -228,7 +256,6 @@ export default function StylesPage() {
                 name="Creta 1.5 Comfort"
                 category="SUV Compacto"
                 basePrice={23500000}
-                imageUrl={PLACEHOLDER_CAR_SVG}
                 imageAlt="Ilustração provisória do Creta"
               />
               <CarCard
@@ -236,7 +263,6 @@ export default function StylesPage() {
                 name="Grand i10 1.2"
                 category="Citadino"
                 basePrice={14800000}
-                imageUrl={PLACEHOLDER_CAR_SVG}
                 imageAlt="Ilustração provisória do Grand i10"
               />
             </div>

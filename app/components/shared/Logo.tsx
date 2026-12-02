@@ -1,3 +1,4 @@
+import { Link } from "react-router"
 import { cn } from "cn"
 import { APP_CONFIG } from "~/lib/constants"
 
@@ -22,16 +23,16 @@ export function Logo({ className, size = "md", variant = "dark" }: LogoProps) {
   const isDark = variant === "dark"
 
   return (
-    <a
-      href="/"
+    <Link
+      to="/"
       aria-label={`${APP_CONFIG.name} — Página inicial`}
-      className={cn("inline-flex flex-col items-start leading-none no-underline", className)}
+      className={cn("inline-flex min-h-11 flex-col items-start justify-center leading-none no-underline", className)}
     >
       <span
         className={cn(
           "font-heading font-black uppercase",
           brand,
-          isDark ? "text-primary" : "text-white"
+          isDark ? "text-primary" : "text-primary-foreground"
         )}
       >
         HYUNDAI
@@ -40,11 +41,11 @@ export function Logo({ className, size = "md", variant = "dark" }: LogoProps) {
         className={cn(
           "font-sans font-medium uppercase",
           sub,
-          isDark ? "text-muted-foreground" : "text-white/70"
+          isDark ? "text-muted-foreground" : "text-primary-foreground/70"
         )}
       >
         Angola
       </span>
-    </a>
+    </Link>
   )
 }

@@ -10,8 +10,8 @@ export interface CarCardProps {
   name: string
   category: string
   basePrice: number
-  imageUrl: string
-  imageAlt: string
+  imageUrl?: string
+  imageAlt?: string
   className?: string
 }
 
@@ -47,15 +47,43 @@ export function CarCard({
         tabIndex={-1}
       >
         <div className="relative aspect-[4/3] bg-muted">
-          <img
-            src={imageUrl}
-            alt={imageAlt}
-            width={800}
-            height={600}
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-            loading="lazy"
-            decoding="async"
-          />
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={imageAlt ?? name}
+              width={800}
+              height={600}
+              className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <div
+              role="img"
+              aria-label={imageAlt ?? `Imagem provisória de ${name}`}
+              className="flex size-full items-center justify-center"
+            >
+              <svg viewBox="0 0 800 600" className="size-full" aria-hidden="true">
+                <rect width="800" height="600" className="fill-muted" />
+                <rect
+                  x="140"
+                  y="250"
+                  width="520"
+                  height="140"
+                  rx="28"
+                  className="fill-primary/10"
+                />
+                <text
+                  x="400"
+                  y="325"
+                  textAnchor="middle"
+                  className="fill-primary font-heading text-2xl font-bold"
+                >
+                  Imagem Provisória 4:3
+                </text>
+              </svg>
+            </div>
+          )}
         </div>
       </Link>
 

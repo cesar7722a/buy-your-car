@@ -4,6 +4,8 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/manrope";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   /* ── Tipografia ─────────────────────────────────────────────────────────── */
   --font-heading: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
@@ -25,6 +27,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -91,6 +94,7 @@
 
   /* Destrutivo / Erro */
   --destructive:        oklch(0.577 0.2151 27.3);  /* #DC2626 */
+  --destructive-foreground: oklch(1.000 0 0);       /* #FFFFFF */
 
   /* Bordas e inputs */
   --border:             oklch(0.929 0.0110 256.7); /* #E3E8EF */

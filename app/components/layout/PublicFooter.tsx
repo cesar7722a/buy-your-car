@@ -49,7 +49,7 @@ export function PublicFooter() {
                 <Phone className="size-4 shrink-0 text-accent" aria-hidden="true" />
                 <a
                   href={`tel:${APP_CONFIG.supportPhone.replace(/\s+/g, "")}`}
-                  className="hover:text-primary-foreground hover:underline"
+                  className="inline-flex min-h-11 items-center hover:text-primary-foreground hover:underline"
                 >
                   {APP_CONFIG.supportPhone}
                 </a>
@@ -58,7 +58,7 @@ export function PublicFooter() {
                 <Mail className="size-4 shrink-0 text-accent" aria-hidden="true" />
                 <a
                   href={`mailto:${APP_CONFIG.supportEmail}`}
-                  className="hover:text-primary-foreground hover:underline"
+                  className="inline-flex min-h-11 items-center hover:text-primary-foreground hover:underline"
                 >
                   {APP_CONFIG.supportEmail}
                 </a>
@@ -76,7 +76,7 @@ export function PublicFooter() {
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className="inline-flex min-h-9 items-center transition-colors hover:text-primary-foreground"
+                    className="inline-flex min-h-11 items-center transition-colors hover:text-primary-foreground"
                   >
                     {link.label}
                   </Link>
@@ -95,7 +95,7 @@ export function PublicFooter() {
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className="inline-flex min-h-9 items-center transition-colors hover:text-primary-foreground"
+                    className="inline-flex min-h-11 items-center transition-colors hover:text-primary-foreground"
                   >
                     {link.label}
                   </Link>
@@ -114,7 +114,7 @@ export function PublicFooter() {
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className="inline-flex min-h-9 items-center transition-colors hover:text-primary-foreground"
+                    className="inline-flex min-h-11 items-center transition-colors hover:text-primary-foreground"
                   >
                     {link.label}
                   </Link>
