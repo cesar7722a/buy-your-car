@@ -152,3 +152,18 @@
 - Persistir o intent de favorito/test drive após login quando aplicável.
 - Formulários administrativos e páginas de conteúdo continuam provisórios.
 - Ligar a camada de serviços a base de dados, autenticação e pagamentos reais numa fase posterior.
+
+## Parte 6 (Tabelas reutilizáveis)
+
+### TanStack Table v9
+- Implementado com a API v9 (`tableFeatures`, `useTable`, `table.FlexRender`, `createColumnHelper` não usado por simplicidade; colunas declaradas como `ColumnDef[]`). Sem APIs v8 (`useReactTable`, `getCoreRowModel`, etc.).
+- `DataTableFeatures` (`app/components/data-table/data-table-features.ts`) regista ordenação, filtro por coluna, paginação, visibilidade de colunas e selecção de linhas, com row models (`createSortedRowModel`, `createFilteredRowModel`, `createPaginatedRowModel`).
+- Para ordenação numérica foi usada `sortFn_basic` (a build v9 instalada não expõe `sortFn_number`).
+
+### Componentes
+- `DataTable` (`components/data-table/data-table.tsx`): pesquisa por coluna, toolbar/filtros, acções em lote, menu de colunas, estados vazio/carregamento (skeleton), scroll horizontal e paginação.
+- `DataTableColumnHeader`, `DataTablePagination`, `DataTableViewOptions` em `components/data-table/`.
+
+### Demonstração
+- `/admin/pedidos` usa `<DataTable />` com dados reais de `listOrders()`: pesquisa por referência, filtro por estado, ordenação, paginação, visibilidade de colunas, selecção de linhas e acção em lote (“Limpar selecção”).
+- Coluna “Data” fica oculta por omissão em ecrãs pequenos (`mobileHiddenColumnIds`); acções permanecem sempre visíveis.
