@@ -1,5 +1,6 @@
 import { withLatency } from "./latency.server"
 import { getDemoStore } from "./store.server"
+import type { ProfileUpdateInput } from "~/schemas"
 import type { SessionUser, User, UserRole } from "~/types"
 
 function toSessionUser(user: User): SessionUser {
@@ -81,5 +82,29 @@ export async function updateUser(
     if (!user) return null
     Object.assign(user, changes)
     return toSessionUser(user)
+  })
+}
+
+export async function updateProfile(
+  id: string,
+  changes: ProfileUpdateInput
+): Promise<SessionUser | null> {
+  return updateUser(id, changes)
+}
+
+/**
+ * Alteração simulada de palavra-passe. Confirma a palavra-passe actual antes
+ * de guardar a nova. Substituir por hash seguro numa fase com base de dados.
+ */
+export async function changePassword(
+  id: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<boolean> {
+  return withLatency(() => {
+    const user = getDemoStore().users.find((candidate) => candidate.id === id)
+    if (!user || user.demoPassword !== currentPassword) return false
+    user.demoPassword = newPassword
+    return true
   })
 }

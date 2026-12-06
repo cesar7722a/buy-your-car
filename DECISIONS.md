@@ -167,3 +167,35 @@
 ### Demonstração
 - `/admin/pedidos` usa `<DataTable />` com dados reais de `listOrders()`: pesquisa por referência, filtro por estado, ordenação, paginação, visibilidade de colunas, selecção de linhas e acção em lote (“Limpar selecção”).
 - Coluna “Data” fica oculta por omissão em ecrãs pequenos (`mobileHiddenColumnIds`); acções permanecem sempre visíveis.
+
+## Parte 7 (Área de cliente)
+
+### Layout da conta
+- `DashboardLayout` passou a mostrar breadcrumb derivado dos itens de navegação: Início → área → página actual, com “Detalhe do pedido” em rotas mais profundas. O nome do utilizador continua no cabeçalho através de `SessionHeaderActions`.
+- A barra lateral mantém o comportamento `Sheet` no telemóvel e ícones com tooltip quando colapsada.
+
+### Visão geral
+- O resumo conta pedidos activos (exclui concluídos e cancelados), o próximo test drive futuro (pendente ou confirmado) e o total de favoritos.
+- É destacado o primeiro pedido que exige acção do cliente (`awaiting_payment` ou `rejected`), com atalho directo para o envio/reenvio de comprovativo.
+- Os favoritos recentes são ordenados pela data em que foram guardados (`listFavoriteCarsDetailed`), mostrando uma lista compacta com imagem.
+
+### Pedidos e detalhe
+- `/conta/pedidos` usa `<DataTable />` com pesquisa por referência, filtro por estado, ordenação, paginação, visibilidade de colunas e acções por linha (ver detalhe, pagar/reenviar, copiar referência).
+- O detalhe inclui dados do comprador, acessórios com preços, linha do tempo visual do histórico, motivo de rejeição e acções condicionais ao estado. O botão muda de “Enviar comprovativo” para “Reenviar comprovativo” quando o pedido foi rejeitado.
+
+### Test drives e favoritos
+- A lista de test drives mostra estado, datas e permite cancelar marcações pendentes ou confirmadas através de acção `POST`; marcações já concluídas/canceladas não têm acção.
+- Os favoritos usam `<CarCard />` numa grelha, com botão de remoção sobre o cartão e confirmação por estado de sucesso.
+
+### Perfil
+- Edição de dados pessoais e alteração de palavra-passe usam React Hook Form + Zod no cliente e validação equivalente no `action`.
+- O email de acesso é apenas de leitura nesta demonstração. A alteração de palavra-passe confirma a palavra-passe actual e guarda a nova apenas em memória (`updateProfile`/`changePassword`).
+- As mensagens de sucesso usam parâmetros de URL (`?perfil=1`, `?palavra-passe=1`) para sobreviver ao redirect e evitar reenvio do formulário.
+
+### Seed de demonstração
+- A conta `cliente@exemplo.ao` recebeu também pedidos em `awaiting_payment` e `rejected` para demonstrar os atalhos de acção e o reenvio de comprovativo.
+
+### Pendente
+- Notificações por email/SMS para mudanças de estado.
+- Upload de comprovativos em armazenamento real (continua em memória).
+- Edição do email de acesso e verificação de email.

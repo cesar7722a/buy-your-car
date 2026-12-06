@@ -116,13 +116,21 @@ function buildHistory(
   }))
 }
 
+/**
+ * Garante que a conta de demonstração tem pedidos em estados que exigem
+ * acção (aguardar pagamento e rejeitado), além dos pedidos já concluídos.
+ */
+const DEMO_CUSTOMER_ORDER_INDEXES = new Set([4, 13])
+
 function buildOrders(): Order[] {
   return ORDER_STATUSES.map((status, index) => {
     const car = SEED_CARS[index % SEED_CARS.length]
     const version = car.versions[index % car.versions.length]
     const color = car.colors[index % car.colors.length]
     const dealership = SEED_DEALERSHIPS[index % SEED_DEALERSHIPS.length]
-    const customer: User = SEED_USERS[1 + (index % 7)]
+    const customer: User = DEMO_CUSTOMER_ORDER_INDEXES.has(index)
+      ? SEED_USERS[1]
+      : SEED_USERS[1 + (index % 7)]
     const accessories = car.accessories.slice(0, index % 3)
     const accessoriesTotalAoa = accessories.reduce(
       (total, accessory) => total + accessory.priceAoa,

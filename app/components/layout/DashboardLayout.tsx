@@ -1,5 +1,14 @@
+import { Fragment } from "react"
 import { Link, useLocation } from "react-router"
 import { ArrowLeft } from "lucide-react"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "~/components/ui/breadcrumb"
 import {
   Sidebar,
   SidebarContent,
@@ -42,6 +51,33 @@ export function DashboardLayout({
   headerActions,
 }: DashboardLayoutProps) {
   const { pathname } = useLocation()
+  const rootItem = items[0]
+  const rootHref = rootItem?.href ?? "/"
+
+  const matchedItem = items
+    .filter(
+      (item) =>
+        item.href !== rootHref &&
+        (pathname === item.href || pathname.startsWith(`${item.href}/`))
+    )
+    .sort((a, b) => b.href.length - a.href.length)[0]
+
+  const breadcrumbItems: { label: string; href?: string }[] = [
+    { label: "Início", href: "/" },
+    { label: areaLabel, href: rootHref },
+  ]
+
+  if (matchedItem) {
+    breadcrumbItems.push({ label: matchedItem.label, href: matchedItem.href })
+    if (pathname !== matchedItem.href) {
+      breadcrumbItems.push({
+        label:
+          matchedItem.href === "/conta/pedidos"
+            ? "Detalhe do pedido"
+            : "Detalhe",
+      })
+    }
+  }
 
   return (
     <SidebarProvider>
@@ -95,10 +131,38 @@ export function DashboardLayout({
 
       <SidebarInset>
         <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-4 sm:px-6">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger className="size-11" aria-label="Alternar barra lateral" />
             <Separator orientation="vertical" className="h-4" />
-            <span className="text-sm font-medium text-muted-foreground">{areaLabel}</span>
+            <Breadcrumb className="min-w-0">
+              <BreadcrumbList className="flex-nowrap overflow-hidden">
+                {breadcrumbItems.map((item, index) => {
+                  const isLast = index === breadcrumbItems.length - 1
+
+                  return (
+                    <Fragment key={`${item.label}-${index}`}>
+                      <BreadcrumbItem className="shrink-0">
+                        {isLast || !item.href ? (
+                          <BreadcrumbPage className="truncate">
+                            {item.label}
+                          </BreadcrumbPage>
+                        ) : (
+                          <BreadcrumbLink
+                            render={<Link to={item.href} />}
+                            className="truncate"
+                          >
+                            {item.label}
+                          </BreadcrumbLink>
+                        )}
+                      </BreadcrumbItem>
+                      {!isLast && (
+                        <BreadcrumbSeparator className="hidden sm:block" />
+                      )}
+                    </Fragment>
+                  )
+                })}
+              </BreadcrumbList>
+            </Breadcrumb>
           </div>
           {headerActions && <div className="flex items-center gap-2">{headerActions}</div>}
         </header>

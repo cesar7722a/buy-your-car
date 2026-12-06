@@ -10,17 +10,37 @@ export async function listFavoriteIds(userId: string): Promise<string[]> {
   )
 }
 
-export async function listFavoriteCars(userId: string): Promise<Car[]> {
+export interface FavoriteCar {
+  car: Car
+  addedAt: string
+}
+
+export async function listFavoriteCarsDetailed(
+  userId: string
+): Promise<FavoriteCar[]> {
   return withLatency(() => {
     const store = getDemoStore()
-    const favoriteIds = new Set(
+    const addedAtByCarId = new Map(
       store.favorites
         .filter((favorite) => favorite.userId === userId)
-        .map((favorite) => favorite.carId)
+        .map((favorite) => [favorite.carId, favorite.addedAt])
     )
 
-    return store.cars.filter((car) => favoriteIds.has(car.id))
+    return store.cars
+      .filter((car) => addedAtByCarId.has(car.id))
+      .map((car) => ({
+        car,
+        addedAt: addedAtByCarId.get(car.id) ?? "",
+      }))
+      .sort(
+        (a, b) =>
+          new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
+      )
   })
+}
+
+export async function listFavoriteCars(userId: string): Promise<Car[]> {
+  return (await listFavoriteCarsDetailed(userId)).map((item) => item.car)
 }
 
 export async function addFavorite(
