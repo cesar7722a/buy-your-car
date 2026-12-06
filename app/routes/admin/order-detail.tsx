@@ -273,6 +273,8 @@ export default function AdminOrderDetailPage({
                   <img
                     src={order.proof.fileUrl}
                     alt={`Comprovativo ${order.proof.fileName}`}
+                    width={1200}
+                    height={1600}
                     className="max-h-96 w-full object-contain"
                   />
                 </div>

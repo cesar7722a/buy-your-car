@@ -20,7 +20,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         Saltar para o conteúdo principal
       </a>
       <PublicHeader />
-      <main id="conteudo-principal" className="flex-1">
+      <main id="conteudo-principal" tabIndex={-1} className="flex-1">
         {children}
       </main>
       <PublicFooter />

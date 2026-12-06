@@ -5,6 +5,16 @@
 > Nenhuma URL de imagem deve ser escrita directamente nos componentes ou rotas.
 > Os loaders obtêm os activos através de `app/services/images.server.ts` (`getImageAsset` ou `getImageAssets`).
 
+## Como substituir imagens
+
+1. Abra `app/data/images.ts` e localize o ID do activo (por exemplo `tucson-card`).
+2. Substitua o `url` por um caminho local em `public/` ou por uma URL absoluta `https://...`.
+3. Mantenha `alt`, `width` e `height` coerentes com a imagem real para evitar deslocamentos de layout.
+4. Actualize este inventário se forem adicionados ou removidos IDs.
+5. O logótipo provisório está em `app/components/shared/Logo.tsx` e não usa imagem.
+
+As imagens dos comprovativos enviados pelo cliente são dados de utilização e não pertencem a este catálogo; não devem ser adicionadas a `images.ts`.
+
 ## Proporções e dimensões recomendadas
 
 | Tipo | Proporção | Dimensões (px) | Carregamento |

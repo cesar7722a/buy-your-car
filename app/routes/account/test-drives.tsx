@@ -1,27 +1,24 @@
+import { useMemo } from "react"
 import { Form, Link, data, redirect } from "react-router"
 import { CircleCheck, XCircle } from "lucide-react"
+import type { ColumnDef } from "@tanstack/react-table"
 import type { Route } from "./+types/test-drives"
+import { DataTable } from "~/components/data-table/data-table"
+import { DataTableColumnHeader } from "~/components/data-table/data-table-column-header"
+import type { DataTableFeatures } from "~/components/data-table/data-table-features"
 import { AccountLayout } from "~/components/layout/AccountLayout"
 import { EmptyState } from "~/components/shared/EmptyState"
 import { PageHeader } from "~/components/shared/PageHeader"
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert"
 import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "~/components/ui/table"
 import { formatDate, formatDateTime } from "~/lib/format"
 import { requireCustomerArea } from "~/services/session.server"
 import {
   listTestDrives,
   updateTestDriveStatus,
 } from "~/services/test-drives.server"
-import type { TestDriveStatus } from "~/types"
+import type { TestDriveRequest, TestDriveStatus } from "~/types"
 
 const STATUS_CONFIG: Record<
   TestDriveStatus,
@@ -49,6 +46,96 @@ const CANCELLABLE_STATUSES: readonly TestDriveStatus[] = [
   "pending",
   "confirmed",
 ]
+
+const COLUMN_LABELS: Record<string, string> = {
+  carName: "Veículo",
+  dealershipName: "Concessionário",
+  preferredDate: "Data pretendida",
+  preferredSlot: "Período",
+  status: "Estado",
+  createdAt: "Pedido em",
+  actions: "Acção",
+}
+
+function getColumns(): Array<
+  ColumnDef<DataTableFeatures, TestDriveRequest, unknown>
+> {
+  return [
+    {
+      accessorKey: "carName",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Veículo" />
+      ),
+      cell: ({ row }) => (
+        <span className="font-medium">Hyundai {row.original.carName}</span>
+      ),
+    },
+    {
+      accessorKey: "dealershipName",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Concessionário" />
+      ),
+    },
+    {
+      accessorKey: "preferredDate",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Data pretendida" />
+      ),
+      cell: ({ row }) => formatDate(row.original.preferredDate),
+    },
+    {
+      accessorKey: "preferredSlot",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Período" />
+      ),
+    },
+    {
+      accessorKey: "status",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Estado" />
+      ),
+      cell: ({ row }) => {
+        const config = STATUS_CONFIG[row.original.status]
+        return (
+          <Badge variant="outline" className={config.className}>
+            {config.label}
+          </Badge>
+        )
+      },
+    },
+    {
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Pedido em" />
+      ),
+      cell: ({ row }) => formatDateTime(row.original.createdAt),
+    },
+    {
+      id: "actions",
+      enableHiding: false,
+      enableSorting: false,
+      header: () => <span className="sr-only">Acção</span>,
+      cell: ({ row }) => {
+        const canCancel = CANCELLABLE_STATUSES.includes(row.original.status)
+        if (!canCancel) {
+          return (
+            <span className="text-xs text-muted-foreground">Sem acções</span>
+          )
+        }
+
+        return (
+          <Form method="post" className="flex justify-end">
+            <input type="hidden" name="id" value={row.original.id} />
+            <input type="hidden" name="intent" value="cancel" />
+            <Button type="submit" variant="destructive" size="sm">
+              Cancelar
+            </Button>
+          </Form>
+        )
+      },
+    },
+  ]
+}
 
 export function meta() {
   return [
@@ -118,6 +205,7 @@ export default function AccountTestDrivesPage({
   actionData,
 }: Route.ComponentProps) {
   const { user, testDrives, cancelled } = loaderData
+  const columns = useMemo(() => getColumns(), [])
 
   return (
     <AccountLayout user={user}>
@@ -158,73 +246,19 @@ export default function AccountTestDrivesPage({
           </Button>
         </EmptyState>
       ) : (
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Veículo</TableHead>
-                  <TableHead>Concessionário</TableHead>
-                  <TableHead>Data pretendida</TableHead>
-                  <TableHead>Período</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead>Pedido em</TableHead>
-                  <TableHead className="text-right">Acção</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {testDrives.map((testDrive) => {
-                  const config = STATUS_CONFIG[testDrive.status]
-                  const canCancel = CANCELLABLE_STATUSES.includes(
-                    testDrive.status
-                  )
-
-                  return (
-                    <TableRow key={testDrive.id}>
-                      <TableCell className="font-medium">
-                        Hyundai {testDrive.carName}
-                      </TableCell>
-                      <TableCell>{testDrive.dealershipName}</TableCell>
-                      <TableCell>
-                        {formatDate(testDrive.preferredDate)}
-                      </TableCell>
-                      <TableCell>{testDrive.preferredSlot}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={config.className}>
-                          {config.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{formatDateTime(testDrive.createdAt)}</TableCell>
-                      <TableCell className="text-right">
-                        {canCancel ? (
-                          <Form method="post">
-                            <input type="hidden" name="id" value={testDrive.id} />
-                            <input
-                              type="hidden"
-                              name="intent"
-                              value="cancel"
-                            />
-                            <Button
-                              type="submit"
-                              variant="destructive"
-                              size="sm"
-                            >
-                              Cancelar
-                            </Button>
-                          </Form>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            Sem acções
-                          </span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </div>
+        <DataTable
+          columns={columns}
+          data={testDrives}
+          columnLabels={COLUMN_LABELS}
+          mobileHiddenColumnIds={[
+            "dealershipName",
+            "preferredSlot",
+            "createdAt",
+          ]}
+          initialSorting={[{ id: "createdAt", desc: true }]}
+          getRowId={(row) => row.id}
+          emptyMessage="Ainda não existem marcações."
+        />
       )}
     </AccountLayout>
   )

@@ -5,7 +5,6 @@ import {
   Scripts,
   ScrollRestoration,
 } from "react-router"
-import { MotionConfig } from "motion/react"
 import { Toaster } from "~/components/ui/toast"
 import { TooltipProvider } from "~/components/ui/tooltip"
 import { PublicErrorBoundary } from "~/components/shared/PublicErrorBoundary"
@@ -32,9 +31,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body className="bg-background text-foreground antialiased">
         <TooltipProvider>
-          <MotionConfig reducedMotion="user">
-            <Toaster>{children}</Toaster>
-          </MotionConfig>
+          <Toaster>{children}</Toaster>
         </TooltipProvider>
         <ScrollRestoration />
         <Scripts />

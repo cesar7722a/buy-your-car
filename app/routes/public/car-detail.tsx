@@ -24,6 +24,7 @@ import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
 import { cn } from "~/lib/utils"
 import { CATEGORY_LABELS } from "~/lib/constants"
+import { formatKz } from "~/lib/format"
 import { pageMeta } from "~/lib/meta"
 import { getCarBySlug } from "~/services/cars.server"
 import {
@@ -51,7 +52,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
   return pageMeta({
     title: `${car.name} | Hyundai Angola`,
-    description: `${car.name} a partir de ${basePrice.toLocaleString("pt-AO")} Kz. Conheça versões, especificações e disponibilidade na Hyundai Angola.`,
+    description: `${car.name} a partir de ${formatKz(basePrice)}. Conheça versões, especificações e disponibilidade na Hyundai Angola.`,
     imageUrl: image?.url,
   })
 }
@@ -239,6 +240,8 @@ export default function CarDetailPage({
                         <img
                           src={img.url}
                           alt={img.alt}
+                          width={img.width}
+                          height={img.height}
                           className="aspect-[4/3] w-full object-cover"
                           loading="lazy"
                         />
@@ -303,7 +306,7 @@ export default function CarDetailPage({
                       >
                         <span className="block font-medium">{version.name}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {version.priceAoa.toLocaleString("pt-AO")} Kz
+                          {formatKz(version.priceAoa)}
                         </span>
                       </button>
                     )

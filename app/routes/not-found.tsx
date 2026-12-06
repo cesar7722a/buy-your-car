@@ -1,8 +1,12 @@
-import { Link } from "react-router"
+import { data, Link } from "react-router"
 import { Home, Search } from "lucide-react"
 import { PublicLayout } from "~/components/layout/PublicLayout"
 import { Button } from "~/components/ui/button"
 import { pageMeta } from "~/lib/meta"
+
+export function loader() {
+  return data(null, { status: 404 })
+}
 
 export function meta() {
   return pageMeta({

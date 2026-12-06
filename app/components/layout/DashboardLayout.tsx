@@ -26,6 +26,7 @@ import {
 } from "~/components/ui/sidebar"
 import { Separator } from "~/components/ui/separator"
 import { Logo } from "~/components/shared/Logo"
+import { RouteProgress } from "~/components/shared/RouteProgress"
 
 export interface DashboardNavItem {
   label: string
@@ -81,6 +82,13 @@ export function DashboardLayout({
 
   return (
     <SidebarProvider>
+      <RouteProgress />
+      <a
+        href="#conteudo-principal"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+      >
+        Saltar para o conteúdo principal
+      </a>
       <Sidebar collapsible="icon">
         <SidebarHeader className="border-b border-sidebar-border px-4 py-3">
           <Logo size="sm" />
@@ -167,7 +175,7 @@ export function DashboardLayout({
           {headerActions && <div className="flex items-center gap-2">{headerActions}</div>}
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main id="conteudo-principal" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </SidebarInset>
     </SidebarProvider>
   )

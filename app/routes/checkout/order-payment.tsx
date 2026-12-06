@@ -472,7 +472,7 @@ function PaymentProofForm({
     <Card>
       <CardHeader>
         <CardTitle className="font-heading text-xl">
-          Enviar comprovativo
+          {rejectionReason ? "Reenviar comprovativo" : "Enviar comprovativo"}
         </CardTitle>
         <CardDescription>
           Aceita ficheiros PDF, JPG ou PNG até 5 MB.
@@ -524,6 +524,8 @@ function PaymentProofForm({
                 <img
                   src={previewUrl}
                   alt="Pré-visualização do comprovativo"
+                  width={1200}
+                  height={1600}
                   className="max-h-72 w-full object-contain"
                 />
               )}
@@ -544,7 +546,11 @@ function PaymentProofForm({
           </Field>
 
           <Button type="submit" disabled={isSubmitting || Boolean(clientError)}>
-            {isSubmitting ? "A enviar…" : "Enviar comprovativo"}
+            {isSubmitting
+              ? "A enviar…"
+              : rejectionReason
+                ? "Reenviar comprovativo"
+                : "Enviar comprovativo"}
           </Button>
         </Form>
       </CardContent>

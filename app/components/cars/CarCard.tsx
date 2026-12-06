@@ -1,5 +1,4 @@
 import { Link } from "react-router"
-import { motion } from "motion/react"
 import { cn } from "cn"
 import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
@@ -29,13 +28,9 @@ export function CarCard({
   className,
 }: CarCardProps) {
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
+    <article
       className={cn(
-        "group flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md",
+        "group flex animate-in flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm duration-300 fade-in slide-in-from-bottom-4 transition-shadow hover:shadow-md",
         className
       )}
     >
@@ -110,6 +105,6 @@ export function CarCard({
           </Button>
         </div>
       </div>
-    </motion.article>
+    </article>
   )
 }

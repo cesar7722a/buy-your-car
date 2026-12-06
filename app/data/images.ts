@@ -131,8 +131,8 @@ export function getImage(id: string): ImageAsset {
       url: id,
       alt: "Imagem do veículo Hyundai",
       ratio: "4:3",
-      width: 1200,
-      height: 800,
+      width: 800,
+      height: 600,
     }
   }
 

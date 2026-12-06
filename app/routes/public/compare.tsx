@@ -172,6 +172,8 @@ export default function ComparePage({ loaderData }: Route.ComponentProps) {
                               <img
                                 src={image.url}
                                 alt={image.alt}
+                                width={image.width}
+                                height={image.height}
                                 className="aspect-[4/3] w-full max-w-56 rounded-lg object-cover"
                                 loading="lazy"
                               />

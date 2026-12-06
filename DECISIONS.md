@@ -7,7 +7,7 @@
 
 ### shadcn/ui preset
 - Usado o preset **Nova** (Lucide + Geist) com base UI `base`. O preset `base-nova` não existe como argumento — os presets disponíveis são: `nova`, `vega`, `maia`, `lyra`, `mira`, `luma`, `sera`, `rhea`.
-- Fonte Geist incluída pelo shadcn init; substituída por **Inter Variable** (corpo) + **Manrope Variable** (headings) conforme o pedido do projecto. A dependência `@fontsource-variable/geist` mantém-se no `package.json` mas não é importada no CSS.
+- Fonte Geist incluída pelo shadcn init; substituída por **Inter Variable** (corpo) + **Manrope Variable** (headings) conforme o pedido do projecto. A dependência `@fontsource-variable/geist` foi removida na Parte 9.
 
 ### `date-picker` não existe no registo shadcn Base UI
 - O componente `date-picker` não existe na registry `base-nova` (HTTP 404). Criado manualmente em `app/components/ui/date-picker.tsx` combinando `Calendar` + `Popover` + `Button`.
@@ -25,7 +25,7 @@
 - Zod `4.6.7` instalado. Os `@hookform/resolvers` suportam `zod: "^3.25.0 || ^4.0.0"` ✔.
 
 ### motion vs framer-motion
-- Ambos instalados (`motion@14.14.0` e `framer-motion@14.14.0`) pois são o mesmo pacote (aliases). Usar `motion` como import preferencial.
+- Ambos instalados (`motion@14.14.0` e `framer-motion@14.14.0`) pois são o mesmo pacote (aliases). Usar `motion` como import preferencial. Na Parte 9 ambos foram removidos; as animações passaram a CSS.
 
 ### ESLint
 - Configuração flat config (`eslint.config.js`) com `typescript-eslint` + `eslint-plugin-react-hooks`.
@@ -242,3 +242,26 @@
 - Persistência real em base de dados e armazenamento de ficheiros.
 - Notificações por email/SMS quando o estado de pedidos, test drives ou mensagens muda.
 - Auditoria detalhada de ações administrativas (autor, IP, antes/depois) além do histórico de pedidos.
+
+## Parte 9 (Revisão final)
+
+### Limpeza e consistência
+- Removida a rota temporária `/estilos` e o respectivo ficheiro. Rotas inexistentes passam a responder com HTTP 404 através do `loader` da rota `*`.
+- Removidas dependências directas não usadas (`framer-motion`, `motion` e `@fontsource-variable/geist`). `isbot` foi mantido como dependência directa porque o React Router o volta a adicionar durante o `typegen`. `shadcn` foi movido para `devDependencies`, por ser ferramenta de desenvolvimento.
+- A animação dos cartões passou de Motion para CSS (`tw-animate-css`), reduzindo o JavaScript enviado às páginas públicas; o `MotionConfig` foi removido do `root`.
+- Traduzidos textos de acessibilidade herdados dos componentes shadcn (carrossel, sidebar, paginação, toast, breadcrumb, diálogo e sheet).
+- O `DashboardLayout` passou a incluir `RouteProgress`, link “Saltar para o conteúdo principal” e `main` focável. O `PublicLayout` também recebeu foco programático no conteúdo principal.
+- O detalhe de veículo passou a usar `formatKz` em vez de `toLocaleString` manual.
+- A lista de test drives da conta passou a usar `DataTable`, com pesquisa, ordenação, paginação e ocultação de colunas em mobile.
+
+### Imagens e desempenho
+- Imagens de catálogo, comparador, detalhe e comprovativos têm `width`/`height` explícitos; as miniaturas da galeria também foram corrigidas.
+- `getImage()` usa dimensões coerentes (`800 × 600`) para URLs externas.
+- O inventário `IMAGES.md` foi actualizado com instruções de substituição e distinção entre imagens de catálogo e comprovativos.
+
+### Validação
+- Testado por HTTP o fluxo completo: registo, compra de Grand i10, envio de comprovativo, rejeição, reenvio, confirmação de pagamento, pronto para entrega e conclusão.
+- Testado o cancelamento pelo cliente e a libertação de stock: a quantidade passou de 2 para 1 ao criar o pedido e voltou a 2 após o cancelamento.
+- Confirmado que `/estilos` e outras rotas inexistentes respondem com 404.
+- `README.md` reescrito com instalação, contas demo, funcionalidades, estrutura, imagens, tema, integração real e limitações.
+
