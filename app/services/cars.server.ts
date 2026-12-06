@@ -1,5 +1,6 @@
 import { withLatency } from "./latency.server"
 import { getDemoStore } from "./store.server"
+import type { CarFormInput } from "~/schemas"
 import type {
   Car,
   CarCategory,
@@ -115,4 +116,97 @@ export async function getRelatedCars(car: Car, limit = 3): Promise<Car[]> {
       )
       .slice(0, limit)
   )
+}
+
+export interface CarMutationResult {
+  car: Car
+}
+
+function assertUniqueSlug(slug: string, ignoreId?: string): void {
+  const exists = getDemoStore().cars.some(
+    (car) => car.slug === slug && car.id !== ignoreId
+  )
+  if (exists) throw new Error("Já existe um veículo com este slug.")
+}
+
+function syncStockForCar(car: Car): void {
+  const store = getDemoStore()
+  const validKeys = new Set(
+    car.versions.flatMap((version) =>
+      car.colors.map((color) => `${version.id}:${color.id}`)
+    )
+  )
+
+  store.stock = store.stock.filter(
+    (entry) =>
+      entry.carId !== car.id ||
+      validKeys.has(`${entry.versionId}:${entry.colorId}`)
+  )
+
+  for (const version of car.versions) {
+    for (const color of car.colors) {
+      const exists = store.stock.some(
+        (entry) =>
+          entry.carId === car.id &&
+          entry.versionId === version.id &&
+          entry.colorId === color.id
+      )
+      if (!exists) {
+        store.stock.push({
+          carId: car.id,
+          versionId: version.id,
+          colorId: color.id,
+          quantity: 0,
+        })
+      }
+    }
+  }
+}
+
+export async function createCar(input: CarFormInput): Promise<Car> {
+  return withLatency(() => {
+    assertUniqueSlug(input.slug)
+    const car: Car = { ...input, id: `car-${crypto.randomUUID()}` }
+    getDemoStore().cars.push(car)
+    syncStockForCar(car)
+    return car
+  })
+}
+
+export async function updateCar(
+  id: string,
+  input: CarFormInput
+): Promise<Car> {
+  return withLatency(() => {
+    const store = getDemoStore()
+    const car = store.cars.find((candidate) => candidate.id === id)
+    if (!car) throw new Error("Veículo não encontrado.")
+
+    assertUniqueSlug(input.slug, id)
+    Object.assign(car, input)
+    syncStockForCar(car)
+    return car
+  })
+}
+
+export async function archiveCars(ids: readonly string[]): Promise<number> {
+  return withLatency(() => {
+    let changed = 0
+    for (const car of getDemoStore().cars) {
+      if (!ids.includes(car.id) || car.status === "archived") continue
+      car.status = "archived"
+      car.featured = false
+      changed += 1
+    }
+    return changed
+  })
+}
+
+export async function activateCar(id: string): Promise<Car> {
+  return withLatency(() => {
+    const car = getDemoStore().cars.find((candidate) => candidate.id === id)
+    if (!car) throw new Error("Veículo não encontrado.")
+    car.status = "active"
+    return car
+  })
 }

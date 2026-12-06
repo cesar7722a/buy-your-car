@@ -52,3 +52,21 @@ export type UserInput = z.infer<typeof userSchema>
 export type SessionUserInput = z.infer<typeof sessionUserSchema>
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+
+export const internalUserCreateSchema = z.object({
+  name: z.string().trim().min(3, "Introduza o nome completo."),
+  email: z.string().trim().email("Email inválido."),
+  phone: angolanPhoneSchema,
+  nif: z
+    .string()
+    .trim()
+    .regex(/^\d{9}$/, "O NIF deve ter exactamente 9 dígitos."),
+  province: z.string().trim().min(2, "Seleccione a província."),
+  address: z.string().trim().min(5, "Introduza a morada."),
+  role: z.enum(["admin", "operator"]),
+  demoPassword: z
+    .string()
+    .min(8, "A palavra-passe deve ter pelo menos 8 caracteres."),
+})
+
+export type InternalUserCreateInput = z.infer<typeof internalUserCreateSchema>

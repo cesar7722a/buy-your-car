@@ -1,6 +1,6 @@
 import { withLatency } from "./latency.server"
 import { getDemoStore } from "./store.server"
-import type { ProfileUpdateInput } from "~/schemas"
+import type { InternalUserCreateInput, ProfileUpdateInput } from "~/schemas"
 import type { SessionUser, User, UserRole } from "~/types"
 
 function toSessionUser(user: User): SessionUser {
@@ -106,5 +106,52 @@ export async function changePassword(
     if (!user || user.demoPassword !== currentPassword) return false
     user.demoPassword = newPassword
     return true
+  })
+}
+
+export async function createInternalUser(
+  input: InternalUserCreateInput
+): Promise<SessionUser> {
+  return withLatency(() => {
+    const store = getDemoStore()
+    const email = input.email.toLocaleLowerCase("pt-AO")
+    if (findUserRecord(email)) {
+      throw new Error("Já existe uma conta com este email.")
+    }
+
+    const record: User = {
+      ...input,
+      email,
+      id: `usr-${crypto.randomUUID()}`,
+      active: true,
+      emailVerified: true,
+      createdAt: new Date().toISOString(),
+    }
+    store.users.push(record)
+    return toSessionUser(record)
+  })
+}
+
+export async function updateUserRole(
+  id: string,
+  role: UserRole
+): Promise<SessionUser> {
+  return withLatency(() => {
+    const user = getDemoStore().users.find((candidate) => candidate.id === id)
+    if (!user) throw new Error("Utilizador não encontrado.")
+    user.role = role
+    return toSessionUser(user)
+  })
+}
+
+export async function setUserActive(
+  id: string,
+  active: boolean
+): Promise<SessionUser> {
+  return withLatency(() => {
+    const user = getDemoStore().users.find((candidate) => candidate.id === id)
+    if (!user) throw new Error("Utilizador não encontrado.")
+    user.active = active
+    return toSessionUser(user)
   })
 }

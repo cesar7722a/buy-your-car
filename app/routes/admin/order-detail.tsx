@@ -1,11 +1,14 @@
 import { Form, Link, data, redirect } from "react-router"
 import type { Route } from "./+types/order-detail"
+import { ConfirmForm } from "~/components/admin/ConfirmForm"
+import { ConfirmSubmit } from "~/components/admin/ConfirmSubmit"
 import { AdminLayout } from "~/components/layout/AdminLayout"
 import { PageHeader } from "~/components/shared/PageHeader"
 import { StatusBadge } from "~/components/shared/StatusBadge"
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card"
+import { feedbackPath } from "~/lib/feedback"
 import { formatDateTime, formatKz } from "~/lib/format"
 import {
   confirmPayment,
@@ -120,7 +123,21 @@ export async function action({ request, params }: Route.ActionArgs) {
     )
   }
 
-  return redirect(`/admin/pedidos/${order.id}?actualizado=1`)
+  const messages: Record<string, string> = {
+    "confirm-payment": "Pagamento confirmado com sucesso.",
+    "reject-payment": "Comprovativo rejeitado e cliente notificado.",
+    "mark-ready": "Pedido marcado como pronto para entrega.",
+    complete: "Pedido concluído com sucesso.",
+    cancel: "Pedido cancelado com sucesso.",
+  }
+
+  return redirect(
+    feedbackPath(
+      `/admin/pedidos/${order.id}`,
+      "success",
+      messages[intent] ?? "Pedido actualizado."
+    )
+  )
 }
 
 export default function AdminOrderDetailPage({
@@ -251,6 +268,22 @@ export default function AdminOrderDetailPage({
                   Motivo da rejeição: {order.proof.rejectionReason}
                 </p>
               )}
+              {order.proof.mimeType.startsWith("image/") && (
+                <div className="overflow-hidden rounded-lg border border-border">
+                  <img
+                    src={order.proof.fileUrl}
+                    alt={`Comprovativo ${order.proof.fileName}`}
+                    className="max-h-96 w-full object-contain"
+                  />
+                </div>
+              )}
+              {order.proof.mimeType === "application/pdf" && (
+                <iframe
+                  src={order.proof.fileUrl}
+                  title={`Comprovativo ${order.proof.fileName}`}
+                  className="h-96 w-full rounded-lg border border-border"
+                />
+              )}
               <Button
                 variant="outline"
                 nativeButton={false}
@@ -289,26 +322,40 @@ export default function AdminOrderDetailPage({
                   </Button>
                 </Form>
 
-                <Form method="post" className="space-y-3 rounded-lg border border-border p-4">
-                  <input type="hidden" name="intent" value="reject-payment" />
-                  <label
-                    htmlFor="rejectionReason"
-                    className="font-medium text-sm"
+                <div className="space-y-3 rounded-lg border border-border p-4">
+                  <p className="font-medium">Rejeitar comprovativo</p>
+                  <p className="text-sm text-muted-foreground">
+                    Indique o motivo para que o cliente possa corrigir a
+                    submissão.
+                  </p>
+                  <ConfirmForm
+                    intent="reject-payment"
+                    title="Rejeitar comprovativo"
+                    description="O pedido passa para rejeitado e o cliente pode submeter um novo comprovativo."
+                    triggerLabel="Rejeitar comprovativo"
+                    confirmLabel="Rejeitar"
                   >
-                    Motivo da rejeição
-                  </label>
-                  <textarea
-                    id="rejectionReason"
-                    name="rejectionReason"
-                    required
-                    minLength={5}
-                    maxLength={500}
-                    className="min-h-20 w-full rounded-md border border-input bg-transparent px-2.5 py-2 text-sm"
-                  />
-                  <Button type="submit" variant="destructive">
-                    Rejeitar comprovativo
-                  </Button>
-                </Form>
+                    {(formId) => (
+                      <div className="space-y-2">
+                        <label
+                          htmlFor="rejectionReason"
+                          className="text-sm font-medium"
+                        >
+                          Motivo da rejeição
+                        </label>
+                        <textarea
+                          id="rejectionReason"
+                          name="rejectionReason"
+                          form={formId}
+                          required
+                          minLength={5}
+                          maxLength={500}
+                          className="min-h-20 w-full rounded-md border border-input bg-transparent px-2.5 py-2 text-sm"
+                        />
+                      </div>
+                    )}
+                  </ConfirmForm>
+                </div>
               </div>
             )}
 
@@ -327,12 +374,19 @@ export default function AdminOrderDetailPage({
             )}
 
             {canCancel && (
-              <Form method="post">
-                <input type="hidden" name="intent" value="cancel" />
-                <Button type="submit" variant="destructive">
-                  Cancelar pedido
-                </Button>
-              </Form>
+              <ConfirmSubmit
+                intent="cancel"
+                title="Cancelar pedido"
+                description="O pedido será cancelado e o stock reservado será libertado."
+                triggerLabel="Cancelar pedido"
+                confirmLabel="Cancelar pedido"
+                hiddenFields={[
+                  {
+                    name: "note",
+                    value: "Pedido cancelado pela administração.",
+                  },
+                ]}
+              />
             )}
 
             {!["proof_submitted", "payment_confirmed", "ready_for_delivery"].includes(

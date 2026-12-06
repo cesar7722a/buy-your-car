@@ -121,6 +121,10 @@ function buildHistory(
  * acção (aguardar pagamento e rejeitado), além dos pedidos já concluídos.
  */
 const DEMO_CUSTOMER_ORDER_INDEXES = new Set([4, 13])
+const SEED_CUSTOMERS = SEED_USERS.filter((user) => user.role === "customer")
+const DEMO_CUSTOMER =
+  SEED_CUSTOMERS.find((user) => user.id === "usr-demo-customer") ??
+  SEED_CUSTOMERS[0]
 
 function buildOrders(): Order[] {
   return ORDER_STATUSES.map((status, index) => {
@@ -129,8 +133,8 @@ function buildOrders(): Order[] {
     const color = car.colors[index % car.colors.length]
     const dealership = SEED_DEALERSHIPS[index % SEED_DEALERSHIPS.length]
     const customer: User = DEMO_CUSTOMER_ORDER_INDEXES.has(index)
-      ? SEED_USERS[1]
-      : SEED_USERS[1 + (index % 7)]
+      ? DEMO_CUSTOMER
+      : SEED_CUSTOMERS[index % SEED_CUSTOMERS.length]
     const accessories = car.accessories.slice(0, index % 3)
     const accessoriesTotalAoa = accessories.reduce(
       (total, accessory) => total + accessory.priceAoa,
@@ -219,7 +223,7 @@ function buildTestDrives(): TestDriveRequest[] {
   return TEST_DRIVE_STATUSES.map((status, index) => {
     const car = SEED_CARS[(index + 2) % SEED_CARS.length]
     const dealership = SEED_DEALERSHIPS[index % SEED_DEALERSHIPS.length]
-    const user = SEED_USERS[1 + (index % 7)]
+    const user = SEED_CUSTOMERS[index % SEED_CUSTOMERS.length]
 
     return {
       id: `test-drive-${String(index + 1).padStart(3, "0")}`,
@@ -269,7 +273,7 @@ const MESSAGE_SUBJECTS = [
 
 function buildMessages(): ContactMessage[] {
   return MESSAGE_STATUSES.map((status, index) => {
-    const user = SEED_USERS[1 + (index % 7)]
+    const user = SEED_CUSTOMERS[index % SEED_CUSTOMERS.length]
 
     return {
       id: `message-${String(index + 1).padStart(3, "0")}`,
@@ -334,6 +338,13 @@ export function createDemoSeed(): DemoStore {
       headquarters: APP_CONFIG.headquarters,
       bankDetails: structuredClone(COMPANY_BANK_DETAILS),
       paymentDeadlineHours: 48,
+      simulatorAnnualRate: 18,
+      legalNotice:
+        "Conteúdo de demonstração. Os dados, preços e condições apresentados são fictícios e não constituem uma proposta comercial.",
+      privacyPolicy:
+        "Esta demonstração não recolhe dados reais. Quaisquer dados introduzidos são guardados apenas em memória e eliminados quando o servidor é reiniciado.",
+      termsAndConditions:
+        "A utilização desta demonstração é meramente ilustrativa. Não existem vendas, pagamentos ou reservas reais de veículos.",
       maintenanceMode: false,
     },
   }

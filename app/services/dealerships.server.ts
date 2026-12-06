@@ -15,3 +15,39 @@ export async function getDealershipById(id: string): Promise<Dealership | null> 
     () => getDemoStore().dealerships.find((dealer) => dealer.id === id) ?? null
   )
 }
+
+export async function createDealership(
+  input: Omit<Dealership, "id">
+): Promise<Dealership> {
+  return withLatency(() => {
+    const dealer: Dealership = {
+      ...input,
+      id: `dealer-${crypto.randomUUID()}`,
+    }
+    getDemoStore().dealerships.push(dealer)
+    return dealer
+  })
+}
+
+export async function updateDealership(
+  id: string,
+  input: Omit<Dealership, "id">
+): Promise<Dealership> {
+  return withLatency(() => {
+    const dealer = getDemoStore().dealerships.find(
+      (candidate) => candidate.id === id
+    )
+    if (!dealer) throw new Error("Concessionário não encontrado.")
+    Object.assign(dealer, input)
+    return dealer
+  })
+}
+
+export async function deleteDealership(id: string): Promise<void> {
+  return withLatency(() => {
+    const store = getDemoStore()
+    store.dealerships = store.dealerships.filter(
+      (candidate) => candidate.id !== id
+    )
+  })
+}

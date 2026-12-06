@@ -199,3 +199,46 @@
 - Notificações por email/SMS para mudanças de estado.
 - Upload de comprovativos em armazenamento real (continua em memória).
 - Edição do email de acesso e verificação de email.
+
+## Parte 8 (Painel de administração)
+
+### Papéis e permissões
+- `admin` acede a todos os módulos; `operator` acede apenas a Pedidos, Test drives e Mensagens. A navegação é filtrada no `AdminLayout` e cada `loader`/`action` volta a validar o papel com `requireRole`.
+- O resumo (`/admin`) é exclusivo de `admin`; um `operator` é redireccionado para `/admin/pedidos`.
+- Criada uma conta `operator` de demonstração (`operador@exemplo.ao` / `Demo@1234`) para testar as restrições sem criar utilizadores.
+- O sistema impede que um administrador remova o próprio papel, desactive a própria conta ou elimine o último administrador activo.
+
+### Feedback e confirmações
+- Mutações redireccionam para `?sucesso=...` ou `?erro=...`; `ActionToast` lê os parâmetros, mostra o toast e remove-os do URL com `navigate(..., { replace: true })`.
+- `Toaster` (Base UI) foi integrado no `root.tsx`; o feedback aparece apenas dentro da área administrativa através do `AdminLayout`.
+- Ações destrutivas usam `ConfirmSubmit`/`ConfirmForm` com `AlertDialog`. Campos adicionais no diálogo usam o `formId` gerado e submetem o formulário externo, evitando formulários aninhados.
+
+### Formulários complexos
+- Veículos, concessionários, conteúdo e definições submetem JSON através de `useSubmit(..., { encType: "application/json" })`; o `action` detecta `content-type: application/json` e valida novamente com Zod.
+- Formulários de ações simples (stock, pedidos, test drives, mensagens e confirmações) continuam com `FormData` e `Form` do React Router.
+- IDs de novas versões, cores, imagens e acessórios são gerados no servidor (`loader`) para evitar diferenças de hidratação.
+- `carAdminFormToInput` converte linhas de texto (`grupo | etiqueta | valor`) no modelo `Car`; a validação final usa também `carSchema`.
+
+### Veículos, stock e imagens
+- A listagem calcula preço base e stock no `loader`, evitando importar serviços `.server` no código cliente.
+- Veículos podem ser arquivados individualmente ou em lote e reactivados; ao editar versões/cores, o stock é sincronizado (remove combinações inválidas e cria entradas a zero para novas combinações).
+- `getImage()` aceita IDs internos ou URLs absolutas (`http://`/`https://`), permitindo usar imagens externas nos formulários sem alterar o seed.
+
+### Pedidos, test drives e mensagens
+- O detalhe do pedido permite confirmar/rejeitar comprovativo, marcar pronto para entrega, concluir e cancelar, com motivo obrigatório na rejeição.
+- A listagem de pedidos filtra por estado e intervalo de datas via URL e permite cancelamento em lote com confirmação.
+- Test drives podem ser confirmados, concluídos, reagendados e cancelados; mensagens podem ser marcadas em tratamento, resolvidas ou reabertas.
+
+### Utilizadores, conteúdo e definições
+- Utilizadores internos são criados com papel `admin` ou `operator`, palavra-passe inicial e validação de email único.
+- Concessionários, banners e FAQ têm CRUD completo; a edição usa parâmetros de URL (`?editar=`, `?editar-banner=`, `?editar-faq=`) para manter o formulário preenchido sem estado adicional.
+- `AppSettings` inclui taxa anual do simulador e textos legais. O simulador público usa a taxa configurada.
+- A reposição de dados de demonstração (`resetDemoData()`) exige confirmação e restaura o seed completo.
+
+### Seed de demonstração
+- Pedidos, test drives e mensagens passaram a escolher apenas utilizadores com papel `customer`; a inclusão do operador não desloca os clientes dos dados simulados.
+
+### Pendente
+- Persistência real em base de dados e armazenamento de ficheiros.
+- Notificações por email/SMS quando o estado de pedidos, test drives ou mensagens muda.
+- Auditoria detalhada de ações administrativas (autor, IP, antes/depois) além do histórico de pedidos.

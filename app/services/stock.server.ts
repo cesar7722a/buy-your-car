@@ -125,3 +125,27 @@ export async function getStockSummary(): Promise<StockSummary> {
     }
   })
 }
+
+export async function updateStockQuantity(
+  carId: string,
+  versionId: string,
+  colorId: string,
+  quantity: number
+): Promise<number> {
+  return withLatency(() => {
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      throw new Error("A quantidade deve ser um número inteiro não negativo.")
+    }
+
+    const entry = getDemoStore().stock.find(
+      (candidate) =>
+        candidate.carId === carId &&
+        candidate.versionId === versionId &&
+        candidate.colorId === colorId
+    )
+    if (!entry) throw new Error("Combinação de stock não encontrada.")
+
+    entry.quantity = quantity
+    return entry.quantity
+  })
+}

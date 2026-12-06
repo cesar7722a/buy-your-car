@@ -1,12 +1,17 @@
-import { Link } from "react-router"
+import { data, redirect } from "react-router"
 import type { Route } from "./+types/vehicle-edit"
+import { VehicleForm } from "~/components/admin/VehicleForm"
 import { AdminLayout } from "~/components/layout/AdminLayout"
 import { PageHeader } from "~/components/shared/PageHeader"
-import { PriceTag } from "~/components/shared/PriceTag"
-import { StatusBadge } from "~/components/shared/StatusBadge"
-import { Button } from "~/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card"
-import { getCarById } from "~/services/cars.server"
+import { carToFormValues } from "~/lib/car-form"
+import { feedbackPath } from "~/lib/feedback"
+import { toFieldErrors } from "~/lib/validation"
+import {
+  carAdminFormSchema,
+  carAdminFormToInput,
+  carSchema,
+} from "~/schemas"
+import { getCarById, updateCar } from "~/services/cars.server"
 import { requireRole } from "~/services/session.server"
 
 export function meta() {
@@ -17,7 +22,7 @@ export function meta() {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await requireRole(request, ["admin", "operator"])
+  const user = await requireRole(request, ["admin"])
   const car = await getCarById(params.id)
 
   if (!car) {
@@ -27,66 +32,88 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     })
   }
 
-  return { user, car }
+  return { user, car, defaultValues: carToFormValues(car) }
 }
 
-export default function AdminVehicleEditPage({ loaderData }: Route.ComponentProps) {
-  const { user, car } = loaderData
+export async function action({ request, params }: Route.ActionArgs) {
+  await requireRole(request, ["admin"])
+  const car = await getCarById(params.id)
 
+  if (!car) {
+    throw new Response("Veículo não encontrado", {
+      status: 404,
+      statusText: "Veículo não encontrado",
+    })
+  }
+
+  let payload: { values?: unknown }
+  try {
+    payload = await request.json()
+  } catch {
+    return data(
+      { errors: {}, formError: "Dados do formulário inválidos." },
+      { status: 400 }
+    )
+  }
+
+  const formResult = carAdminFormSchema.safeParse(payload.values)
+  if (!formResult.success) {
+    return data(
+      {
+        errors: toFieldErrors(formResult.error),
+        formError: "Corrija os campos assinalados.",
+      },
+      { status: 400 }
+    )
+  }
+
+  const carResult = carSchema.safeParse(carAdminFormToInput(formResult.data))
+  if (!carResult.success) {
+    return data(
+      {
+        errors: toFieldErrors(carResult.error),
+        formError: "Os dados do veículo não são válidos.",
+      },
+      { status: 400 }
+    )
+  }
+
+  try {
+    await updateCar(car.id, carResult.data)
+  } catch (error) {
+    return data(
+      {
+        errors: {},
+        formError:
+          error instanceof Error
+            ? error.message
+            : "Não foi possível actualizar o veículo.",
+      },
+      { status: 400 }
+    )
+  }
+
+  return redirect(
+    feedbackPath("/admin/veiculos", "success", "Veículo actualizado com sucesso.")
+  )
+}
+
+export default function AdminVehicleEditPage({
+  loaderData,
+  actionData,
+}: Route.ComponentProps) {
   return (
-    <AdminLayout user={user}>
-      <PageHeader title={`Hyundai ${car.name}`} description="Resumo e configuração do modelo.">
-        <Button variant="outline" nativeButton={false} render={<Link to="/admin/veiculos" />}>
-          Voltar
-        </Button>
-      </PageHeader>
+    <AdminLayout user={loaderData.user}>
+      <PageHeader
+        title={`Hyundai ${loaderData.car.name}`}
+        description="Actualize os dados do modelo, versões, cores e imagens."
+      />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-heading text-xl">Informação geral</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p>
-              <span className="text-muted-foreground">Slug: </span>
-              {car.slug}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Categoria: </span>
-              {car.category}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Combustível: </span>
-              {car.fuel}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Transmissão: </span>
-              {car.transmission}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Estado: </span>
-              <StatusBadge status={car.status} />
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-heading text-xl">Versões</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {car.versions.map((version) => (
-              <div key={version.id} className="flex items-center justify-between gap-3 text-sm">
-                <span>{version.name}</span>
-                <PriceTag amount={version.priceAoa} size="sm" />
-              </div>
-            ))}
-            <p className="pt-2 text-xs text-muted-foreground">
-              A edição completa será implementada na fase de administração de veículos.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <VehicleForm
+        defaultValues={loaderData.defaultValues}
+        errors={actionData?.errors}
+        formError={actionData?.formError}
+      />
     </AdminLayout>
   )
 }

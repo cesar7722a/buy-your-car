@@ -19,6 +19,7 @@ import { calculateFinance } from "~/lib/finance"
 import { formatKz } from "~/lib/format"
 import { pageMeta } from "~/lib/meta"
 import { listCars } from "~/services/cars.server"
+import { getSettings } from "~/services/settings.server"
 
 export { PublicErrorBoundary as ErrorBoundary }
 
@@ -31,15 +32,15 @@ export function meta() {
 }
 
 export async function loader() {
-  const cars = await listCars()
-  return { cars }
+  const [cars, settings] = await Promise.all([listCars(), getSettings()])
+  return { cars, annualRate: settings.simulatorAnnualRate }
 }
 
 const selectClassName =
   "h-11 w-full rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 
 export default function SimulatorPage({ loaderData }: Route.ComponentProps) {
-  const { cars } = loaderData
+  const { cars, annualRate: defaultAnnualRate } = loaderData
   const [searchParams] = useSearchParams()
 
   const initialSlug =
@@ -68,7 +69,7 @@ export default function SimulatorPage({ loaderData }: Route.ComponentProps) {
   )
   const safeDownPayment = Math.min(Math.max(downPayment, 0), price)
   const [annualRate, setAnnualRate] = React.useState(
-    FINANCE_DEFAULT_ANNUAL_RATE
+    defaultAnnualRate || FINANCE_DEFAULT_ANNUAL_RATE
   )
   const [months, setMonths] = React.useState<number>(
     FINANCE_TERM_OPTIONS[2]

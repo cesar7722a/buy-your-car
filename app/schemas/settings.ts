@@ -15,6 +15,16 @@ export const appSettingsSchema = z.object({
   headquarters: z.string().trim().min(2),
   bankDetails: companyBankDetailsSchema,
   paymentDeadlineHours: z.number().int().positive(),
+  simulatorAnnualRate: z
+    .number()
+    .min(0, "A taxa não pode ser negativa.")
+    .max(100, "A taxa deve ser inferior a 100%."),
+  legalNotice: z.string().trim().min(10, "Aviso legal obrigatório."),
+  privacyPolicy: z.string().trim().min(20, "Política de privacidade obrigatória."),
+  termsAndConditions: z
+    .string()
+    .trim()
+    .min(20, "Termos e condições obrigatórios."),
   maintenanceMode: z.boolean(),
 })
 

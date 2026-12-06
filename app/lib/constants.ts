@@ -106,4 +106,10 @@ export const DEMO_ACCOUNTS = [
     password: "Demo@1234",
     role: "admin" as const,
   },
+  {
+    label: "Operador de Demonstração",
+    email: "operador@exemplo.ao",
+    password: "Demo@1234",
+    role: "operator" as const,
+  },
 ] as const

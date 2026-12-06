@@ -125,6 +125,17 @@ export const IMAGES: Record<string, ImageAsset> = Object.fromEntries(
 )
 
 export function getImage(id: string): ImageAsset {
+  if (/^https?:\/\//i.test(id)) {
+    return {
+      id,
+      url: id,
+      alt: "Imagem do veículo Hyundai",
+      ratio: "4:3",
+      width: 1200,
+      height: 800,
+    }
+  }
+
   return (
     IMAGES[id] ?? {
       id: "fallback",

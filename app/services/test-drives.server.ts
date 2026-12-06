@@ -69,3 +69,20 @@ export async function updateTestDriveStatus(
     return request
   })
 }
+
+export async function rescheduleTestDrive(
+  id: string,
+  preferredDate: string,
+  preferredSlot: TestDriveRequest["preferredSlot"]
+): Promise<TestDriveRequest> {
+  return withLatency(() => {
+    const request = getDemoStore().testDrives.find(
+      (candidate) => candidate.id === id
+    )
+    if (!request) throw new Error("Pedido de test drive não encontrado.")
+    request.preferredDate = preferredDate
+    request.preferredSlot = preferredSlot
+    if (request.status === "cancelled") request.status = "pending"
+    return request
+  })
+}

@@ -13,5 +13,9 @@ export interface AppSettings {
   headquarters: string
   bankDetails: CompanyBankDetails
   paymentDeadlineHours: number
+  simulatorAnnualRate: number
+  legalNotice: string
+  privacyPolicy: string
+  termsAndConditions: string
   maintenanceMode: boolean
 }

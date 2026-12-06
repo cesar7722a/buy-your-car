@@ -16,6 +16,7 @@ import {
   type DashboardNavItem,
 } from "~/components/layout/DashboardLayout"
 import { SessionHeaderActions } from "~/components/layout/SessionHeaderActions"
+import { ActionToast } from "~/components/shared/ActionToast"
 import type { SessionUser } from "~/types"
 
 const ADMIN_NAV: DashboardNavItem[] = [
@@ -37,13 +38,25 @@ interface AdminLayoutProps {
   children: React.ReactNode
 }
 
+const OPERATOR_NAV_HREFS = new Set([
+  "/admin/pedidos",
+  "/admin/test-drives",
+  "/admin/mensagens",
+])
+
 export function AdminLayout({ user, children }: AdminLayoutProps) {
+  const items =
+    user.role === "operator"
+      ? ADMIN_NAV.filter((item) => OPERATOR_NAV_HREFS.has(item.href))
+      : ADMIN_NAV
+
   return (
     <DashboardLayout
       areaLabel="Administração"
-      items={ADMIN_NAV}
+      items={items}
       headerActions={<SessionHeaderActions user={user} />}
     >
+      <ActionToast />
       {children}
     </DashboardLayout>
   )
