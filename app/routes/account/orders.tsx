@@ -136,7 +136,7 @@ function getColumns(): Array<ColumnDef<DataTableFeatures, Order, unknown>> {
                 <DropdownMenuItem
                   render={<Link to={`/conta/pedidos/${order.id}`} />}
                 >
-                  Ver detalhe
+                  Ver detalhes
                 </DropdownMenuItem>
                 {canPay && (
                   <DropdownMenuItem
