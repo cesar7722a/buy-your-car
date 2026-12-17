@@ -62,15 +62,17 @@ export async function action({ request }: Route.ActionArgs) {
   const intent = String(formData.get("intent") ?? "")
 
   if (intent !== "bulk-cancel") {
-    return redirect(
-      feedbackPath("/admin/pedidos", "error", "Acção inválida.")
-    )
+    return redirect(feedbackPath("/admin/pedidos", "error", "Acção inválida."))
   }
 
   const ids = formData.getAll("orderIds").map(String).filter(Boolean)
   if (ids.length === 0) {
     return redirect(
-      feedbackPath("/admin/pedidos", "error", "Seleccione pelo menos um pedido.")
+      feedbackPath(
+        "/admin/pedidos",
+        "error",
+        "Seleccione pelo menos um pedido."
+      )
     )
   }
 
@@ -130,8 +132,13 @@ function getColumns(): Array<ColumnDef<DataTableFeatures, Order, unknown>> {
       header: ({ table }) => (
         <Checkbox
           checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(value === true)}
+          indeterminate={
+            table.getIsSomePageRowsSelected() &&
+            !table.getIsAllPageRowsSelected()
+          }
+          onCheckedChange={(value) =>
+            table.toggleAllPageRowsSelected(value === true)
+          }
           aria-label="Seleccionar todas as linhas"
         />
       ),
@@ -148,36 +155,52 @@ function getColumns(): Array<ColumnDef<DataTableFeatures, Order, unknown>> {
     },
     {
       accessorKey: "reference",
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Referência" />,
-      cell: ({ row }) => <span className="font-medium">{row.original.reference}</span>,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Referência" />
+      ),
+      cell: ({ row }) => (
+        <span className="font-medium">{row.original.reference}</span>
+      ),
     },
     {
       accessorKey: "customerName",
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Cliente" />,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Cliente" />
+      ),
       cell: ({ row }) => row.original.customerName,
     },
     {
       id: "carName",
       accessorFn: (row) => `Hyundai ${row.carName}`,
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Veículo" />,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Veículo" />
+      ),
       cell: ({ row }) => `Hyundai ${row.original.carName}`,
     },
     {
       accessorKey: "createdAt",
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Data" />,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Data" />
+      ),
       cell: ({ row }) => formatDate(row.original.createdAt),
       sortFn: "datetime",
     },
     {
       accessorKey: "totalAoa",
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Total" />,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Total" />
+      ),
       cell: ({ row }) => (
-        <span className="whitespace-nowrap">{formatKz(row.original.totalAoa)}</span>
+        <span className="whitespace-nowrap">
+          {formatKz(row.original.totalAoa)}
+        </span>
       ),
     },
     {
       accessorKey: "status",
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Estado" />,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Estado" />
+      ),
       cell: ({ row }) => <StatusBadge status={row.original.status} />,
       filterFn: "includesString",
     },
@@ -191,7 +214,11 @@ function getColumns(): Array<ColumnDef<DataTableFeatures, Order, unknown>> {
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="ghost" size="icon-sm" aria-label={`Acções para ${order.reference}`}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Acções para ${order.reference}`}
+                  >
                     <MoreHorizontalIcon className="size-4" />
                   </Button>
                 }
@@ -200,7 +227,9 @@ function getColumns(): Array<ColumnDef<DataTableFeatures, Order, unknown>> {
                 <DropdownMenuLabel>Acções</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={() => void navigator.clipboard.writeText(order.reference)}
+                  onClick={() =>
+                    void navigator.clipboard.writeText(order.reference)
+                  }
                 >
                   Copiar referência
                 </DropdownMenuItem>
@@ -248,42 +277,54 @@ export default function AdminOrdersPage({ loaderData }: Route.ComponentProps) {
               <Select
                 value={value}
                 onValueChange={(next) => {
-                  if (!next || next === "all") statusColumn?.setFilterValue(undefined)
+                  if (!next || next === "all")
+                    statusColumn?.setFilterValue(undefined)
                   else statusColumn?.setFilterValue(next)
                 }}
               >
-                <SelectTrigger className="w-full sm:w-[220px]" aria-label="Filtrar por estado">
+                <SelectTrigger
+                  className="w-full sm:w-55"
+                  aria-label="Filtrar por estado"
+                >
                   <SelectValue placeholder="Todos os estados" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todos os estados</SelectItem>
                   <SelectItem value="created">Criado</SelectItem>
-                  <SelectItem value="awaiting_payment">A aguardar pagamento</SelectItem>
-                  <SelectItem value="proof_submitted">Comprovativo enviado</SelectItem>
-                  <SelectItem value="payment_confirmed">Pagamento confirmado</SelectItem>
-                  <SelectItem value="ready_for_delivery">Pronto para entrega</SelectItem>
+                  <SelectItem value="awaiting_payment">
+                    A aguardar pagamento
+                  </SelectItem>
+                  <SelectItem value="proof_submitted">
+                    Comprovativo enviado
+                  </SelectItem>
+                  <SelectItem value="payment_confirmed">
+                    Pagamento confirmado
+                  </SelectItem>
+                  <SelectItem value="ready_for_delivery">
+                    Pronto para entrega
+                  </SelectItem>
                   <SelectItem value="completed">Concluído</SelectItem>
                   <SelectItem value="rejected">Rejeitado</SelectItem>
                   <SelectItem value="cancelled">Cancelado</SelectItem>
                 </SelectContent>
               </Select>
               <Form method="get" className="flex flex-wrap items-end gap-2">
-                <label className="text-xs text-muted-foreground">
+                <label className="text-muted-foreground text-xs">
                   De
                   <input
                     type="date"
                     name="from"
                     defaultValue={from}
-                    className="mt-1 block h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                    className="border-input mt-1 block h-9 rounded-md border bg-transparent px-2 text-sm"
                   />
                 </label>
-                <label className="text-xs text-muted-foreground">
+                <label className="text-muted-foreground text-xs">
                   Até
                   <input
                     type="date"
                     name="to"
                     defaultValue={to}
-                    className="mt-1 block h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                    className="border-input mt-1 block h-9 rounded-md border bg-transparent px-2 text-sm"
                   />
                 </label>
                 <Button type="submit" size="sm" variant="outline">
@@ -315,7 +356,7 @@ export default function AdminOrdersPage({ loaderData }: Route.ComponentProps) {
 
           if (selected.length === 0) {
             return (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-muted-foreground text-sm">
                 Os pedidos seleccionados não podem ser cancelados.
               </p>
             )

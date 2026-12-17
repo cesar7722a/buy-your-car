@@ -265,3 +265,9 @@
 - Confirmado que `/estilos` e outras rotas inexistentes respondem com 404.
 - `README.md` reescrito com instalação, contas demo, funcionalidades, estrutura, imagens, tema, integração real e limitações.
 
+
+## Correcção de bugs — ciclo 1
+
+### Detalhe administrativo de pedidos
+- O detalhe de pedido na administração passou a exportar um `ErrorBoundary` próprio (`AdminErrorBoundary`), que mantém a barra lateral e o cabeçalho administrativos caso ocorra um erro de carregamento ou de acção. Antes, qualquer erro era apanhado pelo `ErrorBoundary` global e apresentado com o layout público, o que parecia a página inicial do site.
+- A alteração de estado continua a usar o padrão post-redirect-get para a mesma rota (`/admin/pedidos/:id?sucesso=...`), de forma a que o feedback seja apresentado pelo `ActionToast` sem reapresentar o formulário. O redireccionamento é sempre interno à área administrativa.

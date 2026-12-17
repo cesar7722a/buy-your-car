@@ -3,12 +3,14 @@ import { Form, Link, useLocation, useRouteLoaderData } from "react-router"
 import { Menu, ChevronDown, LogOut } from "lucide-react"
 import { cn } from "cn"
 import { Button } from "~/components/ui/button"
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "~/components/ui/sheet"
-import { Logo } from "~/components/shared/Logo"
 import {
-  dashboardLabelForRole,
-  dashboardPathForRole,
-} from "~/lib/auth"
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "~/components/ui/sheet"
+import { Logo } from "~/components/shared/Logo"
+import { dashboardLabelForRole, dashboardPathForRole } from "~/lib/auth"
 import type { loader as rootLoader } from "~/root"
 
 interface NavItem {
@@ -39,7 +41,8 @@ function NavLink({ item }: { item: NavItem }) {
   const { pathname } = useLocation()
   const menuId = React.useId()
   const [open, setOpen] = React.useState(false)
-  const isActive = pathname === item.href || pathname.startsWith(item.href + "/")
+  const isActive =
+    pathname === item.href || pathname.startsWith(item.href + "/")
 
   if (!item.children) {
     return (
@@ -47,13 +50,13 @@ function NavLink({ item }: { item: NavItem }) {
         to={item.href}
         aria-current={isActive ? "page" : undefined}
         className={cn(
-          "relative flex min-h-11 items-center px-3 py-2 text-sm font-medium transition-colors hover:text-primary focus-visible:rounded-md",
+          "hover:text-primary relative flex min-h-11 items-center px-3 py-2 text-sm font-medium transition-colors focus-visible:rounded-md",
           isActive ? "text-primary" : "text-foreground/80"
         )}
       >
         {item.label}
         {isActive && (
-          <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />
+          <span className="bg-accent absolute inset-x-3 bottom-0 h-0.5 rounded-full" />
         )}
       </Link>
     )
@@ -69,14 +72,17 @@ function NavLink({ item }: { item: NavItem }) {
       }}
       onBlur={(event) => {
         const nextTarget = event.relatedTarget
-        if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+        if (
+          !(nextTarget instanceof Node) ||
+          !event.currentTarget.contains(nextTarget)
+        ) {
           setOpen(false)
         }
       }}
     >
       <button
         type="button"
-        className="flex min-h-11 items-center gap-1 px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-primary"
+        className="text-foreground/80 hover:text-primary flex min-h-11 items-center gap-1 px-3 py-2 text-sm font-medium transition-colors"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
@@ -89,13 +95,15 @@ function NavLink({ item }: { item: NavItem }) {
         }}
       >
         {item.label}
-        <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+        <ChevronDown
+          className={cn("size-3.5 transition-transform", open && "rotate-180")}
+        />
       </button>
       <div
         id={menuId}
         role="menu"
         className={cn(
-          "absolute left-0 top-full z-50 min-w-[180px] rounded-lg border border-border bg-popover p-1 shadow-md",
+          "border-border bg-popover absolute top-full left-0 z-50 min-w-45 rounded-lg border p-1 shadow-md",
           open ? "block" : "hidden"
         )}
       >
@@ -105,7 +113,7 @@ function NavLink({ item }: { item: NavItem }) {
             to={child.href}
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="flex min-h-11 items-center rounded-md px-3 py-2 text-sm text-foreground/80 hover:bg-muted hover:text-primary"
+            className="text-foreground/80 hover:bg-muted hover:text-primary flex min-h-11 items-center rounded-md px-3 py-2 text-sm"
           >
             {child.label}
           </Link>
@@ -135,15 +143,18 @@ export function PublicHeader() {
     <>
       <header
         className={cn(
-          "fixed inset-x-0 top-0 z-40 border-b bg-background/95 backdrop-blur-sm transition-shadow",
-          scrolled ? "shadow-sm border-border" : "border-transparent"
+          "bg-background/95 fixed inset-x-0 top-0 z-40 border-b backdrop-blur-sm transition-shadow",
+          scrolled ? "border-border shadow-sm" : "border-transparent"
         )}
       >
         <div className="container-main flex h-16 items-center justify-between gap-4">
           <Logo size="md" />
 
           {/* Navegação desktop */}
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Navegação principal">
+          <nav
+            className="hidden items-center gap-1 lg:flex"
+            aria-label="Navegação principal"
+          >
             {NAV_ITEMS.map((item) => (
               <NavLink key={item.href} item={item} />
             ))}
@@ -163,7 +174,12 @@ export function PublicHeader() {
                   {dashboardLabelForRole(user.role)}
                 </Button>
                 <Form method="post" action="/sair">
-                  <Button type="submit" variant="outline" size="sm" className="min-h-11">
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11"
+                  >
                     <LogOut className="size-3.5" />
                     <span className="hidden sm:inline">Sair</span>
                   </Button>
@@ -193,7 +209,7 @@ export function PublicHeader() {
 
             {/* Botão menu mobile */}
             <button
-              className="flex size-11 items-center justify-center rounded-md text-foreground hover:bg-muted lg:hidden"
+              className="text-foreground hover:bg-muted flex size-11 items-center justify-center rounded-md lg:hidden"
               aria-label="Abrir menu"
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
@@ -210,17 +226,20 @@ export function PublicHeader() {
       {/* Menu mobile em Sheet */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-80 p-0">
-          <SheetHeader className="border-b border-border px-6 py-4">
+          <SheetHeader className="border-border border-b px-6 py-4">
             <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
             <Logo size="md" />
           </SheetHeader>
-          <nav className="flex flex-col gap-1 p-4" aria-label="Navegação mobile">
+          <nav
+            className="flex flex-col gap-1 p-4"
+            aria-label="Navegação mobile"
+          >
             {NAV_ITEMS.flatMap((item) =>
               item.children
                 ? [
                     <span
                       key={`label-${item.href}`}
-                      className="mt-3 mb-1 px-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground"
+                      className="text-muted-foreground mt-3 mb-1 px-3 text-xs font-semibold tracking-widest uppercase"
                     >
                       {item.label}
                     </span>,
@@ -229,7 +248,7 @@ export function PublicHeader() {
                         key={child.href}
                         to={child.href}
                         onClick={() => setMobileOpen(false)}
-                        className="flex min-h-11 items-center rounded-md px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-primary"
+                        className="text-foreground/80 hover:bg-muted hover:text-primary flex min-h-11 items-center rounded-md px-3 py-2.5 text-sm font-medium"
                       >
                         {child.label}
                       </Link>
@@ -240,18 +259,19 @@ export function PublicHeader() {
                       key={item.href}
                       to={item.href}
                       onClick={() => setMobileOpen(false)}
-                      className="flex min-h-11 items-center rounded-md px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-primary"
+                      className="text-foreground/80 hover:bg-muted hover:text-primary flex min-h-11 items-center rounded-md px-3 py-2.5 text-sm font-medium"
                     >
                       {item.label}
                     </Link>,
                   ]
             )}
           </nav>
-          <div className="space-y-2 border-t border-border p-4">
+          <div className="border-border space-y-2 border-t p-4">
             {user ? (
               <>
-                <p className="px-3 text-sm text-muted-foreground">
-                  Sessão iniciada como <strong className="text-foreground">{user.name}</strong>
+                <p className="text-muted-foreground px-3 text-sm">
+                  Sessão iniciada como{" "}
+                  <strong className="text-foreground">{user.name}</strong>
                 </p>
                 <Button
                   variant="outline"
@@ -267,7 +287,11 @@ export function PublicHeader() {
                   {dashboardLabelForRole(user.role)}
                 </Button>
                 <Form method="post" action="/sair">
-                  <Button type="submit" variant="outline" className="min-h-11 w-full">
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    className="min-h-11 w-full"
+                  >
                     <LogOut className="size-4" />
                     Terminar sessão
                   </Button>
@@ -279,14 +303,18 @@ export function PublicHeader() {
                   variant="outline"
                   className="min-h-11 w-full"
                   nativeButton={false}
-                  render={<Link to="/entrar" onClick={() => setMobileOpen(false)} />}
+                  render={
+                    <Link to="/entrar" onClick={() => setMobileOpen(false)} />
+                  }
                 >
                   Entrar
                 </Button>
                 <Button
                   className="min-h-11 w-full"
                   nativeButton={false}
-                  render={<Link to="/registar" onClick={() => setMobileOpen(false)} />}
+                  render={
+                    <Link to="/registar" onClick={() => setMobileOpen(false)} />
+                  }
                 >
                   Criar conta
                 </Button>

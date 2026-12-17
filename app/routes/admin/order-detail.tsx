@@ -2,6 +2,7 @@ import { Form, Link, data, redirect } from "react-router"
 import type { Route } from "./+types/order-detail"
 import { ConfirmForm } from "~/components/admin/ConfirmForm"
 import { ConfirmSubmit } from "~/components/admin/ConfirmSubmit"
+import { AdminErrorBoundary } from "~/components/shared/AdminErrorBoundary"
 import { AdminLayout } from "~/components/layout/AdminLayout"
 import { PageHeader } from "~/components/shared/PageHeader"
 import { StatusBadge } from "~/components/shared/StatusBadge"
@@ -24,6 +25,8 @@ export function meta() {
     { name: "description", content: "Detalhe operacional do pedido." },
   ]
 }
+
+export { AdminErrorBoundary as ErrorBoundary }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const user = await requireRole(request, ["admin", "operator"])
